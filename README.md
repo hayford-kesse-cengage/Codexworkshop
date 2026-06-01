@@ -1,6 +1,6 @@
 # Codexworkshop
 
-A React Magma sandbox for the "From Frame to PR" workshop. Attendees clone this repo, select the Figma frame they created in Workshop 1, use Codex + Figma MCP to implement one single-page React Magma app, and open a small pull request.
+A React Magma sandbox for the "From Frame to PR" workshop. Attendees clone this repo, open their own page in the Workshop 1 Figma file, select the final frame they designed, use Codex + Figma MCP to implement one single-page React Magma app, and open a small pull request.
 
 Workshop 1 Figma file: https://www.figma.com/design/PXeoizPCugucYFtBXRnkwz/Figma-Workshop?node-id=0-1&p=f&t=BaPPV1F11loX5TK7-11
 
@@ -35,7 +35,7 @@ Then update the copied file:
 
 - Remove `isTemplate: true`.
 - Set your name in `owner`.
-- Add the exact Figma frame URL for your Workshop 1 design.
+- Add the exact Figma frame URL from your own Workshop 1 Figma page.
 - Replace the template UI with a single-page React Magma implementation.
 
 The app auto-discovers submissions under `src/submissions/**/*.tsx`.
@@ -44,12 +44,13 @@ The app auto-discovers submissions under `src/submissions/**/*.tsx`.
 
 Before the workshop:
 
-1. Confirm each attendee has a Workshop 1 design frame in the Figma file.
-2. Confirm attendees know how to copy an exact frame link, not only the file link.
-3. Confirm each attendee can access the GitHub repo and Figma file.
-4. Confirm attendees can run `pnpm install` and `pnpm dev`.
-5. Confirm Codex can access the repo and Figma MCP.
-6. Create or confirm lightweight branch protection if you want CI required before merge.
+1. Confirm each attendee has their own named page in the Workshop 1 Figma file.
+2. Confirm each attendee has one final top-level frame on their page.
+3. Confirm attendees know how to copy an exact frame link, not only the file link or page link.
+4. Confirm each attendee can access the GitHub repo and Figma file.
+5. Confirm attendees can run `pnpm install` and `pnpm dev`.
+6. Confirm Codex can access the repo and Figma MCP.
+7. Create or confirm lightweight branch protection if you want CI required before merge.
 
 Useful docs live in `docs/`.
 

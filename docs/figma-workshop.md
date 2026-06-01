@@ -6,13 +6,13 @@ https://www.figma.com/design/PXeoizPCugucYFtBXRnkwz/Figma-Workshop?node-id=0-1&p
 
 ## Frame requirements for Workshop 2
 
-Each attendee should choose one frame that is:
+Each attendee should open their own named Figma page and choose one final top-level frame that is:
 
 - Small enough to implement as one page in 20 to 30 minutes.
 - Built from components and tokens where possible.
 - Annotated with any non-obvious behavior.
 - Named clearly enough to identify in a PR.
-- Linked directly with a node-specific Figma URL.
+- Linked directly with a node-specific Figma frame URL.
 
 ## Recommended scope
 
@@ -24,13 +24,14 @@ Each attendee should choose one frame that is:
 
 ## Attendee instructions
 
-1. Pick the frame you created in Workshop 1.
-2. Create a branch named `first-last/single-page`.
-3. Copy `src/submissions/_template/SinglePage.tsx` into `src/submissions/<your-name>/single-page.tsx`.
-4. Select the exact frame in Figma or copy its frame-specific link.
-5. Ask Codex to implement the selected frame in the copied submission file using Figma MCP and React Magma.
-6. Run the app locally and compare against the frame.
-7. Open a PR with the Figma link and screenshot.
+1. Open your own named page in the Workshop 1 Figma file.
+2. Pick the final top-level frame you created in Workshop 1.
+3. Create a branch named `first-last/single-page`.
+4. Copy `src/submissions/_template/SinglePage.tsx` into `src/submissions/<your-name>/single-page.tsx`.
+5. Select the exact frame in Figma or copy its frame-specific link.
+6. Ask Codex to implement the selected frame in the copied submission file using Figma MCP and React Magma.
+7. Run the app locally and compare against the frame.
+8. Open a PR with the Figma link and screenshot.
 
 ## Facilitator note
 

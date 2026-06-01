@@ -4,9 +4,9 @@ export const figmaWorkshopUrl =
 export const workshopSteps = [
   {
     id: 'select-frame',
-    title: 'Select Your Frame',
+    title: 'Open Your Figma Page',
     description:
-      'Open the Workshop 1 Figma file and select the exact frame you designed. Use a frame-specific link when asking Codex to build.',
+      'Open the Workshop 1 Figma file, go to your named page, and select the final top-level frame you designed.',
     href: figmaWorkshopUrl,
     actionLabel: 'Open Figma Workshop',
   },
@@ -21,7 +21,7 @@ export const workshopSteps = [
     id: 'ask-codex',
     title: 'Use Figma MCP',
     description:
-      'Ask Codex to read the selected frame through Figma MCP and translate the design into React Magma components and tokens.',
+      'Ask Codex to read the selected frame from your Figma page through Figma MCP and translate the design into React Magma components and tokens.',
     code: 'Implement my selected Figma frame in this file using React Magma.',
   },
   {

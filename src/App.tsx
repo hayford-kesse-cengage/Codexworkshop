@@ -32,8 +32,8 @@ export function App() {
                 Build Your React Magma Page
               </Heading>
               <Paragraph visualStyle={TypographyVisualStyle.bodyLarge}>
-                Use the Figma design you created in Workshop 1, ask Codex to
-                read the selected frame through Figma MCP, and ship one
+                Open your own Workshop 1 Figma page, ask Codex to read your
+                selected final frame through Figma MCP, and ship one
                 single-page React Magma implementation.
               </Paragraph>
             </div>
@@ -63,8 +63,9 @@ export function App() {
                   Workshop Flow
                 </Heading>
                 <Paragraph noMargins>
-                  Everyone starts from their own Workshop 1 Figma frame and
-                  builds a complete single page with React Magma components.
+                  Everyone starts from the final frame on their own Workshop 1
+                  Figma page and builds a complete single page with React Magma
+                  components.
                 </Paragraph>
               </div>
               <Button
@@ -150,7 +151,7 @@ export function App() {
                 <Paragraph>
                   Copy the template into your own folder, remove
                   <code> isTemplate: true</code>, then ask Codex to implement
-                  your selected Figma frame in that file.
+                  the selected frame from your Figma page in that file.
                 </Paragraph>
                 <Paragraph noMargins visualStyle={TypographyVisualStyle.bodySmall}>
                   Start from <code>src/submissions/_template/SinglePage.tsx</code>.
