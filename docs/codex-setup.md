@@ -1,0 +1,37 @@
+# Codex Setup
+
+Use this checklist before the workshop starts.
+
+## App setup
+
+1. Install or update the Codex desktop app.
+2. Sign in with your work account.
+3. Open this repository folder in Codex.
+4. Confirm the model selected for the workshop matches the facilitator guidance.
+5. Run `pnpm install` from the Codex terminal.
+6. Run `pnpm dev` and open `http://localhost:5173`.
+
+## Figma MCP setup
+
+If the Figma plugin is not available through the Codex plugin panel yet, add this to `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.figma]
+url = "https://mcp.figma.com/mcp"
+```
+
+Restart Codex after editing the config. The first Figma tool call should open a browser authentication flow.
+
+## Prompt to use in the lab
+
+```text
+Implement the selected Figma frame in src/submissions/<your-name>/<frame-name>.tsx using React Magma components and Magma tokens. Keep the change isolated to my submission file unless a shared fix is required.
+```
+
+## When Codex struggles
+
+- Re-select the Figma frame and retry.
+- Ask Codex to list available React Magma components before editing.
+- Give Codex the exact submission file path.
+- Stop and simplify the ask if it starts editing unrelated files.
+- Run `/review` before committing if your Codex app supports it.
