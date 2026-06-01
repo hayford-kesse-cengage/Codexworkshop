@@ -11,6 +11,19 @@ Use this checklist before the workshop starts.
 5. Run `pnpm install` from the Codex terminal.
 6. Run `pnpm dev` and open `http://localhost:5173`.
 
+## React Magma skill
+
+This repo includes a repo-scoped skill at `.agents/skills/react-magma`.
+Codex should discover it when this repository is opened. The skill can trigger
+implicitly when a task mentions React Magma, `react-magma-dom`, Magma tokens, or
+component implementation. It can also be invoked explicitly with:
+
+```text
+Use the React Magma skill.
+```
+
+If the skill does not show up after cloning, restart Codex and reopen the repo.
+
 ## Figma MCP setup
 
 If the Figma plugin is not available through the Codex plugin panel yet, add this to `~/.codex/config.toml`:

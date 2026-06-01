@@ -53,8 +53,17 @@ Before the workshop:
 
 Useful docs live in `docs/`.
 
+- [Participant workflow](docs/participant-workflow.md)
+- [Codex setup](docs/codex-setup.md)
+- [Figma workshop notes](docs/figma-workshop.md)
+- [React Magma cheatsheet](docs/magma-cheatsheet.md)
+
 ## React Magma notes
 
 This repo uses React Magma `4.14.0`, which targets React `17.0.2`. The app wraps itself in `WorkshopMagmaProvider`, which uses React Magma's `ThemeContext.Provider`, `GlobalStyles`, and `magma` theme.
 
 Use React Magma docs for component props: https://react-magma.cengage.com/version/4.14.0/
+
+## Repo-scoped Codex skill
+
+This repo includes a React Magma skill at `.agents/skills/react-magma`. Codex reads repo-scoped skills from `.agents/skills` when the repo is opened, so attendees do not need to install the skill separately. If it does not appear in Codex after cloning, restart Codex and reopen the repository.
