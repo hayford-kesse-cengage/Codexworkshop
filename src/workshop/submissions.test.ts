@@ -9,7 +9,7 @@ const EmptyComponent = (() => null) as ComponentType;
 describe('submission registry', () => {
   it('filters templates and sorts visible submissions by title', () => {
     const modules: Record<string, SubmissionModule> = {
-      '../submissions/_template/ExampleFrame.tsx': {
+      '../submissions/_template/SinglePage.tsx': {
         default: EmptyComponent,
         metadata: {
           title: 'Template',
@@ -19,20 +19,20 @@ describe('submission registry', () => {
           isTemplate: true,
         },
       },
-      '../submissions/hayford/course-card.tsx': {
+      '../submissions/hayford/single-page.tsx': {
         default: EmptyComponent,
         metadata: {
-          title: 'Course Card',
+          title: 'Course Dashboard',
           owner: 'Hayford Kesse',
           figmaUrl: 'https://www.figma.com/files/team',
           status: 'ready',
         },
       },
-      '../submissions/hayford/account-alert.tsx': {
+      '../submissions/avery/single-page.tsx': {
         default: EmptyComponent,
         metadata: {
-          title: 'Account Alert',
-          owner: 'Hayford Kesse',
+          title: 'Assignment Planner',
+          owner: 'Avery Johnson',
           figmaUrl: 'https://www.figma.com/files/team',
           status: 'ready',
         },
@@ -40,14 +40,14 @@ describe('submission registry', () => {
     };
 
     expect(collectSubmissions(modules).map((entry) => entry.metadata.title)).toEqual([
-      'Account Alert',
-      'Course Card',
+      'Assignment Planner',
+      'Course Dashboard',
     ]);
   });
 
   it('normalizes Vite glob paths to repo paths', () => {
-    expect(normalizeSubmissionPath('../submissions/hayford/course-card.tsx')).toBe(
-      'src/submissions/hayford/course-card.tsx',
+    expect(normalizeSubmissionPath('../submissions/hayford/single-page.tsx')).toBe(
+      'src/submissions/hayford/single-page.tsx',
     );
   });
 });

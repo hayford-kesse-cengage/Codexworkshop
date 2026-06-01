@@ -1,6 +1,8 @@
 # Codexworkshop
 
-A React Magma sandbox for the "From Frame to PR" workshop. Attendees clone this repo, select a Figma frame, use Codex to implement it, and open a small pull request.
+A React Magma sandbox for the "From Frame to PR" workshop. Attendees clone this repo, select the Figma frame they created in Workshop 1, use Codex + Figma MCP to implement one single-page React Magma app, and open a small pull request.
+
+Workshop 1 Figma file: https://www.figma.com/design/PXeoizPCugucYFtBXRnkwz/Figma-Workshop?node-id=0-1&p=f&t=BaPPV1F11loX5TK7-11
 
 ## Quick start
 
@@ -22,19 +24,19 @@ This runs linting, type checking, tests, and a production build.
 
 ## How attendees add work
 
-Copy the template file:
+Copy the single-page template file:
 
 ```bash
 mkdir -p src/submissions/first-last
-cp src/submissions/_template/ExampleFrame.tsx src/submissions/first-last/course-card.tsx
+cp src/submissions/_template/SinglePage.tsx src/submissions/first-last/single-page.tsx
 ```
 
 Then update the copied file:
 
 - Remove `isTemplate: true`.
 - Set your name in `owner`.
-- Add the Figma frame URL.
-- Replace the example UI with your React Magma implementation.
+- Add the exact Figma frame URL for your Workshop 1 design.
+- Replace the template UI with a single-page React Magma implementation.
 
 The app auto-discovers submissions under `src/submissions/**/*.tsx`.
 
@@ -42,11 +44,12 @@ The app auto-discovers submissions under `src/submissions/**/*.tsx`.
 
 Before the workshop:
 
-1. Update `src/workshop/targets.ts` with real Figma frames from the practice file.
-2. Confirm each attendee can access the GitHub repo and Figma file.
-3. Confirm attendees can run `pnpm install` and `pnpm dev`.
-4. Confirm Codex can access the repo and Figma MCP.
-5. Create or confirm lightweight branch protection if you want CI required before merge.
+1. Confirm each attendee has a Workshop 1 design frame in the Figma file.
+2. Confirm attendees know how to copy an exact frame link, not only the file link.
+3. Confirm each attendee can access the GitHub repo and Figma file.
+4. Confirm attendees can run `pnpm install` and `pnpm dev`.
+5. Confirm Codex can access the repo and Figma MCP.
+6. Create or confirm lightweight branch protection if you want CI required before merge.
 
 Useful docs live in `docs/`.
 

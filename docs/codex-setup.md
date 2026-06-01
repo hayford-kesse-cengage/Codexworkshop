@@ -25,13 +25,16 @@ Restart Codex after editing the config. The first Figma tool call should open a 
 ## Prompt to use in the lab
 
 ```text
-Implement the selected Figma frame in src/submissions/<your-name>/<frame-name>.tsx using React Magma components and Magma tokens. Keep the change isolated to my submission file unless a shared fix is required.
+Implement the selected Figma frame in src/submissions/<your-name>/single-page.tsx using React Magma components and Magma tokens. Use Figma MCP design context and screenshot before editing. Keep the change isolated to my submission file unless a shared fix is required.
 ```
+
+If Codex cannot see the active Figma selection, paste the exact frame link from Workshop 1 into the prompt.
 
 ## When Codex struggles
 
 - Re-select the Figma frame and retry.
 - Ask Codex to list available React Magma components before editing.
 - Give Codex the exact submission file path.
+- Paste the exact frame link if the active selection is not detected.
 - Stop and simplify the ask if it starts editing unrelated files.
 - Run `/review` before committing if your Codex app supports it.

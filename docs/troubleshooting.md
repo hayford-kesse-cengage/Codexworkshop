@@ -42,7 +42,7 @@ Check that:
 Stop the run and retry with a narrower prompt:
 
 ```text
-Only edit src/submissions/<your-name>/<frame-name>.tsx. Use the selected Figma frame as reference. Do not change shared files.
+Only edit src/submissions/<your-name>/single-page.tsx. Use the selected Figma frame as reference. Do not change shared files.
 ```
 
 ## Figma selection cannot be found

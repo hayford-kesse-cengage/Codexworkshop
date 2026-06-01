@@ -1,16 +1,6 @@
 import type { ComponentType } from 'react';
 
-export type TargetComplexity = 'easy' | 'medium' | 'stretch';
 export type SubmissionStatus = 'draft' | 'ready' | 'needs-review';
-
-export interface WorkshopTarget {
-  id: string;
-  title: string;
-  description: string;
-  complexity: TargetComplexity;
-  figmaUrl: string;
-  suggestedFile: string;
-}
 
 export interface SubmissionMetadata {
   title: string;

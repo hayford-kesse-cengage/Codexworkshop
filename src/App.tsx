@@ -16,7 +16,7 @@ import {
 } from 'react-magma-dom';
 
 import { submissions } from './workshop/submissions';
-import { workshopTargets } from './workshop/targets';
+import { figmaWorkshopUrl, workshopSteps } from './workshop/workshopPlan';
 
 export function App() {
   return (
@@ -26,22 +26,28 @@ export function App() {
           <div className="workshop-header__content">
             <div>
               <Paragraph noMargins visualStyle={TypographyVisualStyle.bodySmall}>
-                React Magma + Figma + Codex
+                Figma MCP + React Magma + Codex
               </Paragraph>
               <Heading level={1} visualStyle={TypographyVisualStyle.headingXLarge}>
-                From Frame to PR
+                Build Your React Magma Page
               </Heading>
               <Paragraph visualStyle={TypographyVisualStyle.bodyLarge}>
-                Pick a target frame, implement it in an isolated submission file,
-                and open a focused pull request.
+                Use the Figma design you created in Workshop 1, ask Codex to
+                read the selected frame through Figma MCP, and ship one
+                single-page React Magma implementation.
               </Paragraph>
             </div>
             <div className="workshop-header__actions">
-              <Hyperlink styledAs="Button" to="https://react-magma.cengage.com/version/4.14.0/" opensInNewTab>
-                React Magma Docs
+              <Hyperlink styledAs="Button" to={figmaWorkshopUrl} opensInNewTab>
+                Figma Workshop
               </Hyperlink>
-              <Hyperlink styledAs="Button" color={ButtonColor.secondary} to="https://github.com/hayford-kesse-cengage/Codexworkshop" opensInNewTab>
-                GitHub Repo
+              <Hyperlink
+                styledAs="Button"
+                color={ButtonColor.secondary}
+                to="https://react-magma.cengage.com/version/4.14.0/"
+                opensInNewTab
+              >
+                React Magma Docs
               </Hyperlink>
             </div>
           </div>
@@ -54,11 +60,11 @@ export function App() {
             <div className="section-heading">
               <div>
                 <Heading level={2} visualStyle={TypographyVisualStyle.headingMedium}>
-                  Workshop Targets
+                  Workshop Flow
                 </Heading>
                 <Paragraph noMargins>
-                  Facilitators can replace these placeholders with real Figma
-                  frames in <code>src/workshop/targets.ts</code>.
+                  Everyone starts from their own Workshop 1 Figma frame and
+                  builds a complete single page with React Magma components.
                 </Paragraph>
               </div>
               <Button
@@ -71,22 +77,24 @@ export function App() {
             </div>
 
             <Grid gridTemplateColumns="repeat(auto-fit, minmax(260px, 1fr))" gridGap="var(--magma-space-06)">
-              {workshopTargets.map((target) => (
-                <GridItem key={target.id}>
-                  <Card hasDropShadow className="target-card">
-                    <CardHeading headingLevel={3}>{target.title}</CardHeading>
+              {workshopSteps.map((step, index) => (
+                <GridItem key={step.id}>
+                  <Card hasDropShadow className="workflow-card">
+                    <CardHeading headingLevel={3}>{step.title}</CardHeading>
                     <CardBody>
                       <div className="card-stack">
-                        <Badge color={badgeColorForComplexity(target.complexity)}>
-                          {target.complexity}
-                        </Badge>
-                        <Paragraph noMargins>{target.description}</Paragraph>
-                        <Paragraph noMargins visualStyle={TypographyVisualStyle.bodySmall}>
-                          Suggested file: <code>{target.suggestedFile}</code>
-                        </Paragraph>
-                        <Hyperlink to={target.figmaUrl} opensInNewTab>
-                          Open Figma frame
-                        </Hyperlink>
+                        <span className="step-marker">Step {index + 1}</span>
+                        <Paragraph noMargins>{step.description}</Paragraph>
+                        {step.code ? (
+                          <Paragraph noMargins visualStyle={TypographyVisualStyle.bodySmall}>
+                            <code>{step.code}</code>
+                          </Paragraph>
+                        ) : null}
+                        {step.href && step.actionLabel ? (
+                          <Hyperlink to={step.href} opensInNewTab>
+                            {step.actionLabel}
+                          </Hyperlink>
+                        ) : null}
                       </div>
                     </CardBody>
                   </Card>
@@ -104,7 +112,8 @@ export function App() {
                   Submission Gallery
                 </Heading>
                 <Paragraph noMargins>
-                  Files under <code>src/submissions</code> appear here automatically.
+                  Each attendee page under <code>src/submissions</code> appears
+                  here automatically.
                 </Paragraph>
               </div>
               <Badge color={BadgeColor.secondary}>{submissions.length} ready</Badge>
@@ -136,14 +145,15 @@ export function App() {
             ) : (
               <div className="empty-state">
                 <Heading level={3} visualStyle={TypographyVisualStyle.headingSmall}>
-                  No attendee submissions yet
+                  No React Magma pages yet
                 </Heading>
                 <Paragraph>
                   Copy the template into your own folder, remove
-                  <code> isTemplate: true</code>, and the gallery will pick it up.
+                  <code> isTemplate: true</code>, then ask Codex to implement
+                  your selected Figma frame in that file.
                 </Paragraph>
                 <Paragraph noMargins visualStyle={TypographyVisualStyle.bodySmall}>
-                  Start from <code>src/submissions/_template/ExampleFrame.tsx</code>.
+                  Start from <code>src/submissions/_template/SinglePage.tsx</code>.
                 </Paragraph>
               </div>
             )}
@@ -152,16 +162,4 @@ export function App() {
       </main>
     </div>
   );
-}
-
-function badgeColorForComplexity(complexity: string) {
-  if (complexity === 'easy') {
-    return BadgeColor.success;
-  }
-
-  if (complexity === 'stretch') {
-    return BadgeColor.primary;
-  }
-
-  return BadgeColor.secondary;
 }

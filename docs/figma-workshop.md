@@ -1,36 +1,37 @@
 # Figma Workshop Notes
 
-Use one Figma practice file with a page named `sandbox-targets`.
+Use the designs attendees created in Workshop 1:
 
-## Frame requirements
+https://www.figma.com/design/PXeoizPCugucYFtBXRnkwz/Figma-Workshop?node-id=0-1&p=f&t=BaPPV1F11loX5TK7-11
 
-Each frame should be:
+## Frame requirements for Workshop 2
 
-- Small enough to implement in 20 to 30 minutes.
+Each attendee should choose one frame that is:
+
+- Small enough to implement as one page in 20 to 30 minutes.
 - Built from components and tokens where possible.
 - Annotated with any non-obvious behavior.
-- Named with a short, branch-safe name.
-- Assigned a complexity: easy, medium, or stretch.
+- Named clearly enough to identify in a PR.
+- Linked directly with a node-specific Figma URL.
 
-## Recommended frame mix
+## Recommended scope
 
-- One simple card.
-- One empty state.
-- One alert or callout.
-- One form or filter toolbar.
-- One dashboard snapshot.
-- One stretch frame with responsive layout.
+- A simple dashboard page.
+- A course or assignment detail page.
+- A landing page for a learning workflow.
+- A form page with clear actions.
+- A content page with cards, alerts, and navigation.
 
 ## Attendee instructions
 
-1. Pick one frame from `sandbox-targets`.
-2. Create a branch named `first-last/frame-name`.
-3. Copy the submission template.
-4. Select the frame in Figma.
-5. Ask Codex to implement the selected frame in the copied submission file.
+1. Pick the frame you created in Workshop 1.
+2. Create a branch named `first-last/single-page`.
+3. Copy `src/submissions/_template/SinglePage.tsx` into `src/submissions/<your-name>/single-page.tsx`.
+4. Select the exact frame in Figma or copy its frame-specific link.
+5. Ask Codex to implement the selected frame in the copied submission file using Figma MCP and React Magma.
 6. Run the app locally and compare against the frame.
 7. Open a PR with the Figma link and screenshot.
 
 ## Facilitator note
 
-Keep the exercise scoped. If an attendee is stuck for more than five minutes, reduce the target to one part of the frame and let the PR show progress instead of completeness.
+Keep the exercise scoped. If an attendee is stuck for more than five minutes, reduce the page to the most important section and let the PR show progress instead of completeness.

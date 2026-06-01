@@ -96,7 +96,7 @@ code {
   margin-bottom: var(--magma-space-06);
 }
 
-.target-card {
+.workflow-card {
   height: 100%;
 }
 
@@ -104,6 +104,17 @@ code {
   display: grid;
   gap: var(--magma-space-04);
   align-items: start;
+}
+
+.step-marker {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--magma-space-03);
+  border-radius: var(--magma-radius-small);
+  background: var(--magma-color-neutral-200);
+  color: var(--magma-color-neutral-900);
+  font-weight: 700;
 }
 
 .submission-panel {
