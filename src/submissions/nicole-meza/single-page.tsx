@@ -539,7 +539,7 @@ function ActivityOverviewPage() {
                   <TableHead>
                     <TableRow>
                       <OverviewHeaderCell scope={TableHeaderCellScope.col}>
-                        Attempt (of #)
+                        Attempt (of 4)
                       </OverviewHeaderCell>
                       <OverviewHeaderCell scope={TableHeaderCellScope.col}>
                         Submitted on
@@ -1493,11 +1493,8 @@ const OverviewBody = styled.section`
       (${magma.spaceScale.spacing08} + ${magma.spaceScale.spacing02})
   );
   justify-content: center;
-  padding: calc(
-      ${magma.spaceScale.spacing13} + ${magma.spaceScale.spacing05} +
-        ${magma.spaceScale.spacing01}
-    )
-    ${magma.spaceScale.spacing06} ${magma.spaceScale.spacing12};
+  padding: ${magma.spaceScale.spacing10} ${magma.spaceScale.spacing06}
+    ${magma.spaceScale.spacing12};
 
   @media (max-width: ${magma.breakpoints.medium}px) {
     min-height: auto;
@@ -1517,10 +1514,10 @@ const OverviewHeading = styled(Heading)`
   && {
     margin: 0 0 ${magma.spaceScale.spacing05};
     color: ${magma.colors.neutral700};
-    font-size: ${magma.typeScale.size05.fontSize};
+    font-size: ${magma.typeScale.size06.fontSize};
     font-weight: 600;
     letter-spacing: 0;
-    line-height: ${magma.typeScale.size05.lineHeight};
+    line-height: ${magma.typeScale.size06.lineHeight};
     text-align: center;
   }
 `;
@@ -1612,11 +1609,12 @@ const OverviewHeaderCell = styled(TableHeaderCell)`
     border-radius: 0;
     background: ${magma.colors.neutral200};
     color: ${magma.colors.neutral700};
-    font-size: ${magma.typeScale.size02.fontSize};
-    font-weight: 600;
+    font-size: ${magma.typeScale.size03.fontSize};
+    font-weight: 700;
     letter-spacing: 0;
-    line-height: ${magma.typeScale.size02.lineHeight};
+    line-height: ${magma.typeScale.size03.lineHeight};
     text-align: left;
+    vertical-align: middle;
   }
 `;
 
