@@ -67,6 +67,8 @@ import {
   ListIcon,
   LogoutIcon,
   MenuBookIcon,
+  MessageIcon,
+  MoreHorizIcon,
   PrintIcon,
   ReceiptIcon,
   SchoolIcon,
@@ -199,10 +201,17 @@ const assistantConversionSteps = [
   'If there is no remainder, the improper fraction becomes a whole number. If there is a remainder, then a mixed number will result in the following form where the divisor of the mixed number will be the denominator from the original improper fraction.',
 ];
 
+const teacherScriptedQuestion =
+  'How do I know if 5/18 is a proper or improper fraction? Is it because the top number is smaller than the bottom number?';
+
+const teacherScriptedResponse =
+  "Great question! You're exactly right. 5/18 is a proper fraction because the numerator (5) is smaller than the denominator (18). Whenever the top number is less than the bottom number, the fraction is less than 1, which makes it proper. An improper fraction would be the opposite \u2014 like 18/5, where the top number is larger.";
+
 const firstQuestionNumber = 1;
 const secondQuestionNumber = 2;
 const thirdQuestionNumber = 3;
-const defaultQuestionNumber = 4;
+const fourthQuestionNumber = 4;
+const defaultQuestionNumber = fourthQuestionNumber;
 const totalQuestionCount = 4;
 const implementedQuestionNumbers = [
   firstQuestionNumber,
@@ -210,7 +219,6 @@ const implementedQuestionNumbers = [
   thirdQuestionNumber,
   defaultQuestionNumber,
 ];
-const checkableQuestionNumbers = [thirdQuestionNumber, defaultQuestionNumber];
 const lrnoPageNumbers = Array.from(
   { length: totalQuestionCount },
   (_unusedValue, index) => index + 1
@@ -245,6 +253,9 @@ const answerDividerWidth = magma.spaceScale.spacing12;
 const learningNavigationWidth = `calc(${magma.spaceScale.spacing12} + ${magma.spaceScale.spacing02} - 1px)`;
 const readerNavigationWidth = magma.spaceScale.spacing11;
 const readerToolRailWidth = `calc(${magma.spaceScale.spacing09} + ${magma.spaceScale.spacing03})`;
+const courseToolRailWidth = magma.spaceScale.spacing09;
+const teacherPanelWidth = '500px';
+const teacherPanelMinWidth = `calc(${magma.spaceScale.spacing14} * 2 + ${magma.spaceScale.spacing09})`;
 const questionPageParam = 'question';
 const readItPageParam = 'read-it';
 const watchItPageParam = 'watch-it';
@@ -320,19 +331,20 @@ function QuestionPrototype() {
       [defaultQuestionNumber]: 'idle',
     });
   const [isStudentAssistantOpen, setIsStudentAssistantOpen] = useState(false);
+  const [isTeacherChatOpen, setIsTeacherChatOpen] = useState(false);
   const answerValues = answerValuesByQuestion[activeQuestionNumber] ?? initialAnswerValues;
   const activeAnswerFeedback = answerFeedbackByQuestion[activeQuestionNumber] ?? 'idle';
-  const isCheckableQuestion = checkableQuestionNumbers.includes(activeQuestionNumber);
   const isCheckAnswerActive =
     answerValues.whole.trim().length > 0 &&
     answerValues.numerator.trim().length > 0 &&
     answerValues.denominator.trim().length > 0;
   const hasAnswerFeedback = activeAnswerFeedback !== 'idle';
   const isFirstQuestion = activeQuestionNumber === firstQuestionNumber;
-  const isThirdQuestion = activeQuestionNumber === thirdQuestionNumber;
-  const showCheckAnswer = isCheckableQuestion;
+  const isFourthQuestion = activeQuestionNumber === fourthQuestionNumber;
+  const showCheckAnswer = false;
   const showResourcesPanel =
-    activeQuestionNumber !== secondQuestionNumber && activeQuestionNumber !== thirdQuestionNumber;
+    activeQuestionNumber !== secondQuestionNumber && !isFourthQuestion;
+  const showTeacherAction = isFourthQuestion;
   const hasResourceStudentAssistant = showResourcesPanel && !isFirstQuestion;
   const isIncorrectAnswer = activeAnswerFeedback === 'incorrect';
   const isCorrectAnswer =
@@ -377,6 +389,10 @@ function QuestionPrototype() {
     }
 
     setIsStudentAssistantOpen(true);
+  };
+
+  const handleTeacherChatOpen = (): void => {
+    setIsTeacherChatOpen(true);
   };
 
   return (
@@ -453,166 +469,188 @@ function QuestionPrototype() {
             </ActivityDetailsButton>
           </DetailBar>
 
-          <Workspace className={hasAnswerFeedback ? 'has-feedback' : undefined}>
-            <QuestionArea>
-              <QuestionPanel>
-                <ProgressHeader>
-                  <Paragraph noMargins visualStyle={TypographyVisualStyle.bodyMedium}>
-                    {activeQuestionNumber} of {totalQuestionCount}
-                  </Paragraph>
-                  <Separator aria-hidden="true" />
-                  <Paragraph noMargins visualStyle={TypographyVisualStyle.bodyMedium}>
-                    1 Point
-                  </Paragraph>
-                </ProgressHeader>
-                <ProgressBar
-                  aria-label="Question progress"
-                  color={ProgressBarColor.primary}
-                  height={8}
-                  percentage={getQuestionProgressPercentage(activeQuestionNumber)}
-                />
+          <QuestionBodyLayout $hasTeacherPanel={isTeacherChatOpen}>
+            <Workspace className={hasAnswerFeedback ? 'has-feedback' : undefined}>
+              {showTeacherAction && (
+                <QuestionTopActionRow>
+                  <AskTeacherButton
+                    aria-controls="ask-teacher-chat-panel"
+                    aria-expanded={isTeacherChatOpen}
+                    color={ButtonColor.secondary}
+                    icon={<MessageIcon color={magma.colors.primary500} size={16} />}
+                    iconPosition={ButtonIconPosition.right}
+                    onClick={handleTeacherChatOpen}
+                    size={ButtonSize.small}
+                    textTransform={ButtonTextTransform.uppercase}
+                    variant={ButtonVariant.solid}
+                  >
+                    Ask my teacher
+                  </AskTeacherButton>
+                </QuestionTopActionRow>
+              )}
 
-                <QuestionText noMargins>
-                  Convert the improper fraction to a whole or mixed number. (Enter your answer as a
-                  simplified mixed number.)
-                </QuestionText>
-
-                <MathWork aria-label="Convert thirty sevenths into a mixed number">
-                  <ProblemFraction>
-                    <Fraction>
-                      <span>30</span>
-                      <FractionLine aria-hidden="true" />
-                      <span>7</span>
-                    </Fraction>
-                  </ProblemFraction>
-
-                  <AnswerRow>
-                    <AnswerInput>
-                      <AnswerInputControl $feedbackState={activeAnswerFeedback}>
-                        <Input
-                          aria-invalid={isIncorrectAnswer}
-                          inputSize={InputSize.medium}
-                          isLabelVisuallyHidden
-                          labelText="Whole number"
-                          onChange={handleAnswerChange('whole')}
-                          value={answerValues.whole}
-                          width={answerInputWidth}
-                        />
-                        <AnswerFeedbackIcon feedbackState={activeAnswerFeedback} />
-                      </AnswerInputControl>
-                    </AnswerInput>
-                    <Fraction>
-                      <AnswerInput
-                        $hasBottomPadding
-                        $isStacked
-                      >
-                        <AnswerInputControl $feedbackState={activeAnswerFeedback}>
-                          <Input
-                            aria-invalid={isIncorrectAnswer}
-                            inputSize={InputSize.medium}
-                            isLabelVisuallyHidden
-                            labelText="Numerator"
-                            onChange={handleAnswerChange('numerator')}
-                            value={answerValues.numerator}
-                            width={answerInputWidth}
-                          />
-                          <AnswerFeedbackIcon feedbackState={activeAnswerFeedback} />
-                        </AnswerInputControl>
-                      </AnswerInput>
-                      <AnswerFractionLine aria-hidden="true" />
-                      <AnswerInput
-                        $isStacked
-                      >
-                        <AnswerInputControl $feedbackState={activeAnswerFeedback}>
-                          <Input
-                            aria-invalid={isIncorrectAnswer}
-                            inputSize={InputSize.medium}
-                            isLabelVisuallyHidden
-                            labelText="Denominator"
-                            onChange={handleAnswerChange('denominator')}
-                            value={answerValues.denominator}
-                            width={answerInputWidth}
-                          />
-                          <AnswerFeedbackIcon feedbackState={activeAnswerFeedback} />
-                        </AnswerInputControl>
-                      </AnswerInput>
-                    </Fraction>
-                  </AnswerRow>
-                </MathWork>
-
-                {!hasAnswerFeedback && showResourcesPanel && (
-                  <ResourcesCardPanel
-                    isStudentAssistantOpen={isStudentAssistantOpen}
-                    onStudentAssistantClick={handleResourceStudentAssistantOpen}
-                    showStudentAssistant={!isFirstQuestion}
+              <QuestionArea>
+                <QuestionPanel>
+                  <ProgressHeader>
+                    <Paragraph noMargins visualStyle={TypographyVisualStyle.bodyMedium}>
+                      {activeQuestionNumber} of {totalQuestionCount}
+                    </Paragraph>
+                    <Separator aria-hidden="true" />
+                    <Paragraph noMargins visualStyle={TypographyVisualStyle.bodyMedium}>
+                      1 Point
+                    </Paragraph>
+                  </ProgressHeader>
+                  <ProgressBar
+                    aria-label="Question progress"
+                    color={ProgressBarColor.primary}
+                    height={8}
+                    percentage={getQuestionProgressPercentage(activeQuestionNumber)}
                   />
-                )}
 
-                {showCheckAnswer && (
-                  <CheckAnswerRow>
-                    <Button
-                      color={ButtonColor.subtle}
-                      disabled={!isCheckAnswerActive}
-                      onClick={handleCheckAnswer}
-                      size={ButtonSize.medium}
-                      textTransform={ButtonTextTransform.uppercase}
-                      variant={ButtonVariant.solid}
-                    >
-                      Check answer
-                    </Button>
-                  </CheckAnswerRow>
-                )}
-              </QuestionPanel>
+                  <QuestionText noMargins>
+                    Convert the improper fraction to a whole or mixed number. (Enter your answer as a
+                    simplified mixed number.)
+                  </QuestionText>
 
-              <QuestionToolbar aria-label="Question tools">
-                <IconButton
-                  aria-label="Checklist"
-                  color={ButtonColor.subtle}
-                  icon={<ChecklistIcon />}
-                  size={ButtonSize.small}
-                  variant={ButtonVariant.link}
-                />
-                <IconButton
-                  aria-label="Accessibility settings"
-                  color={ButtonColor.subtle}
-                  icon={<SettingsAccessibilityIcon />}
-                  size={ButtonSize.small}
-                  variant={ButtonVariant.link}
-                />
-                <IconButton
-                  aria-label="Flag question"
-                  color={ButtonColor.subtle}
-                  icon={<FlagIcon />}
-                  size={ButtonSize.small}
-                  variant={ButtonVariant.link}
-                />
-                <ToolbarSpacer />
-                <IconButton
-                  aria-label="Collapse tools"
-                  color={ButtonColor.subtle}
-                  icon={<ChevronLeftIcon />}
-                  size={ButtonSize.small}
-                  variant={ButtonVariant.link}
-                />
-              </QuestionToolbar>
-            </QuestionArea>
+                  <MathWork aria-label="Convert thirty sevenths into a mixed number">
+                    <ProblemFraction>
+                      <Fraction>
+                        <span>30</span>
+                        <FractionLine aria-hidden="true" />
+                        <span>7</span>
+                      </Fraction>
+                    </ProblemFraction>
 
-            {activeAnswerFeedback === 'correct' ? (
-              <CorrectFeedbackCard
-                questionNumber={activeQuestionNumber}
-                showResourceActions={!isThirdQuestion}
-              />
-            ) : activeAnswerFeedback === 'incorrect' ? (
-              <IncorrectFeedbackCard
-                questionNumber={activeQuestionNumber}
-                showResourceActions={!isThirdQuestion}
-              />
-            ) : (
-              null
+                    <AnswerRow>
+                      <AnswerInput>
+                        <AnswerInputControl $feedbackState={activeAnswerFeedback}>
+                          <Input
+                            aria-invalid={isIncorrectAnswer}
+                            inputSize={InputSize.medium}
+                            isLabelVisuallyHidden
+                            labelText="Whole number"
+                            onChange={handleAnswerChange('whole')}
+                            value={answerValues.whole}
+                            width={answerInputWidth}
+                          />
+                          <AnswerFeedbackIcon feedbackState={activeAnswerFeedback} />
+                        </AnswerInputControl>
+                      </AnswerInput>
+                      <Fraction>
+                        <AnswerInput
+                          $hasBottomPadding
+                          $isStacked
+                        >
+                          <AnswerInputControl $feedbackState={activeAnswerFeedback}>
+                            <Input
+                              aria-invalid={isIncorrectAnswer}
+                              inputSize={InputSize.medium}
+                              isLabelVisuallyHidden
+                              labelText="Numerator"
+                              onChange={handleAnswerChange('numerator')}
+                              value={answerValues.numerator}
+                              width={answerInputWidth}
+                            />
+                            <AnswerFeedbackIcon feedbackState={activeAnswerFeedback} />
+                          </AnswerInputControl>
+                        </AnswerInput>
+                        <AnswerFractionLine aria-hidden="true" />
+                        <AnswerInput
+                          $isStacked
+                        >
+                          <AnswerInputControl $feedbackState={activeAnswerFeedback}>
+                            <Input
+                              aria-invalid={isIncorrectAnswer}
+                              inputSize={InputSize.medium}
+                              isLabelVisuallyHidden
+                              labelText="Denominator"
+                              onChange={handleAnswerChange('denominator')}
+                              value={answerValues.denominator}
+                              width={answerInputWidth}
+                            />
+                            <AnswerFeedbackIcon feedbackState={activeAnswerFeedback} />
+                          </AnswerInputControl>
+                        </AnswerInput>
+                      </Fraction>
+                    </AnswerRow>
+                  </MathWork>
+
+                  {!hasAnswerFeedback && showResourcesPanel && (
+                    <ResourcesCardPanel
+                      isStudentAssistantOpen={isStudentAssistantOpen}
+                      onStudentAssistantClick={handleResourceStudentAssistantOpen}
+                      showStudentAssistant={!isFirstQuestion}
+                    />
+                  )}
+
+                  {showCheckAnswer && (
+                    <CheckAnswerRow>
+                      <Button
+                        color={ButtonColor.subtle}
+                        disabled={!isCheckAnswerActive}
+                        onClick={handleCheckAnswer}
+                        size={ButtonSize.medium}
+                        textTransform={ButtonTextTransform.uppercase}
+                        variant={ButtonVariant.solid}
+                      >
+                        Check answer
+                      </Button>
+                    </CheckAnswerRow>
+                  )}
+                </QuestionPanel>
+
+                <QuestionToolbar aria-label="Question tools">
+                  <IconButton
+                    aria-label="Checklist"
+                    color={ButtonColor.subtle}
+                    icon={<ChecklistIcon />}
+                    size={ButtonSize.small}
+                    variant={ButtonVariant.link}
+                  />
+                  <IconButton
+                    aria-label="Accessibility settings"
+                    color={ButtonColor.subtle}
+                    icon={<SettingsAccessibilityIcon />}
+                    size={ButtonSize.small}
+                    variant={ButtonVariant.link}
+                  />
+                  <IconButton
+                    aria-label="Flag question"
+                    color={ButtonColor.subtle}
+                    icon={<FlagIcon />}
+                    size={ButtonSize.small}
+                    variant={ButtonVariant.link}
+                  />
+                  <ToolbarSpacer />
+                  <IconButton
+                    aria-label="Collapse tools"
+                    color={ButtonColor.subtle}
+                    icon={<ChevronLeftIcon />}
+                    size={ButtonSize.small}
+                    variant={ButtonVariant.link}
+                  />
+                </QuestionToolbar>
+              </QuestionArea>
+
+              {activeAnswerFeedback === 'correct' ? (
+                <CorrectFeedbackCard
+                  questionNumber={activeQuestionNumber}
+                />
+              ) : activeAnswerFeedback === 'incorrect' ? (
+                <IncorrectFeedbackCard
+                  questionNumber={activeQuestionNumber}
+                />
+              ) : (
+                null
+              )}
+
+              <LrnoPagination currentQuestionNumber={activeQuestionNumber} />
+            </Workspace>
+
+            {isTeacherChatOpen && (
+              <TeacherChatPanel onClose={() => setIsTeacherChatOpen(false)} />
             )}
-
-            <LrnoPagination currentQuestionNumber={activeQuestionNumber} />
-          </Workspace>
+          </QuestionBodyLayout>
         </MainColumn>
 
         <ToolRail aria-label="Course tools">
@@ -630,6 +668,7 @@ function QuestionPrototype() {
           questionNumber={activeQuestionNumber}
         />
       )}
+
     </MindTapFrame>
   );
 }
@@ -936,6 +975,196 @@ function AssistantResponseActions({ actionColor }: AssistantResponseActionsProps
         variant={ButtonVariant.link}
       />
     </AssistantReactions>
+  );
+}
+
+interface TeacherChatPanelProps {
+  onClose: () => void;
+}
+
+function TeacherChatPanel({ onClose }: TeacherChatPanelProps) {
+  const teacherActionColor = magma.colors.neutral700;
+  const teacherMessagesRef = useRef<HTMLDivElement | null>(null);
+  const [teacherConversationStep, setTeacherConversationStep] = useState(0);
+  const [isTeacherResponsePending, setIsTeacherResponsePending] = useState(false);
+  const [composerValue, setComposerValue] = useState('');
+  const canSendTeacherMessage =
+    composerValue.trim().length > 0 &&
+    teacherConversationStep === 0 &&
+    !isTeacherResponsePending;
+
+  useEffect(() => {
+    if (!isTeacherResponsePending) {
+      return undefined;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setTeacherConversationStep(2);
+      setIsTeacherResponsePending(false);
+    }, 650);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [isTeacherResponsePending]);
+
+  useEffect(() => {
+    const messagesElement = teacherMessagesRef.current;
+
+    if (!messagesElement) {
+      return undefined;
+    }
+
+    const animationFrameId = window.requestAnimationFrame(() => {
+      messagesElement.scrollTop = messagesElement.scrollHeight;
+    });
+
+    return () => window.cancelAnimationFrame(animationFrameId);
+  }, [teacherConversationStep, isTeacherResponsePending]);
+
+  const handleTeacherMessageSend = (): void => {
+    if (!canSendTeacherMessage) {
+      return;
+    }
+
+    setTeacherConversationStep(1);
+    setIsTeacherResponsePending(true);
+    setComposerValue('');
+  };
+
+  const handleTeacherComposerKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key !== 'Enter') {
+      return;
+    }
+
+    event.preventDefault();
+    handleTeacherMessageSend();
+  };
+
+  return (
+    <TeacherPanel
+      aria-label="Conversation with Ellen Manchester"
+      aria-live="polite"
+      id="ask-teacher-chat-panel"
+    >
+      <TeacherPanelHeader>
+        <TeacherPanelHeadingGroup>
+          <TeacherPanelTitle>Conversation with Ellen Manchester</TeacherPanelTitle>
+          <TeacherPanelSubtitle>
+            Contemporary Mathematics for Business &amp; Consumers | Section 001
+          </TeacherPanelSubtitle>
+        </TeacherPanelHeadingGroup>
+
+        <TeacherPanelHeaderActions>
+          <TeacherPanelIconButton
+            aria-label="More conversation actions"
+            color={ButtonColor.subtle}
+            icon={<MoreHorizIcon color={teacherActionColor} size={20} />}
+            size={ButtonSize.small}
+            title="More conversation actions"
+            variant={ButtonVariant.solid}
+          />
+          <TeacherPanelIconButton
+            aria-label="Close teacher chat"
+            color={ButtonColor.subtle}
+            icon={<CloseIcon color={teacherActionColor} size={20} />}
+            onClick={onClose}
+            size={ButtonSize.small}
+            title="Close teacher chat"
+            variant={ButtonVariant.solid}
+          />
+        </TeacherPanelHeaderActions>
+      </TeacherPanelHeader>
+
+      <TeacherPanelBody ref={teacherMessagesRef}>
+        {teacherConversationStep === 0 ? (
+          <TeacherPanelPrompt>Ask Ellen Manchester about this question.</TeacherPanelPrompt>
+        ) : (
+          <TeacherMessageGroup>
+            <TeacherOutgoingMessageBlock>
+              <TeacherOutgoingBubble>{teacherScriptedQuestion}</TeacherOutgoingBubble>
+              <TeacherMessageMetadata $align="end">
+                <TeacherMessageSender>You</TeacherMessageSender>
+                <TeacherMetadataDot aria-hidden="true" />
+                <TeacherMessageTime>1:28 PM</TeacherMessageTime>
+              </TeacherMessageMetadata>
+            </TeacherOutgoingMessageBlock>
+
+            {teacherConversationStep >= 2 && (
+              <TeacherIncomingMessageBlock>
+                <TeacherIncomingCopy>{teacherScriptedResponse}</TeacherIncomingCopy>
+                <TeacherMessageMetadata $align="start">
+                  <TeacherMessageSender>Ellen Manchester</TeacherMessageSender>
+                  <TeacherMetadataDot aria-hidden="true" />
+                  <TeacherMessageTime>1:28 PM</TeacherMessageTime>
+                </TeacherMessageMetadata>
+              </TeacherIncomingMessageBlock>
+            )}
+          </TeacherMessageGroup>
+        )}
+      </TeacherPanelBody>
+
+      <TeacherPanelComposer>
+        <TeacherComposerBox>
+          <AssistantComposerLabel htmlFor="teacher-chat-composer">
+            Ask Ellen Manchester
+          </AssistantComposerLabel>
+          <TeacherComposerInput
+            id="teacher-chat-composer"
+            onChange={(event) => setComposerValue(event.target.value)}
+            onKeyDown={handleTeacherComposerKeyDown}
+            placeholder="What do you want to chat about?"
+            value={composerValue}
+          />
+          <AssistantComposerFooter>
+            <AssistantComposerTools>
+              <AssistantIconButton
+                aria-label="Add content"
+                color={ButtonColor.subtle}
+                icon={<AddIcon color={teacherActionColor} size={24} />}
+                size={ButtonSize.medium}
+                title="Add content"
+                variant={ButtonVariant.link}
+              />
+              <AssistantIconButton
+                aria-label="Math mode"
+                color={ButtonColor.subtle}
+                icon={<FunctionsIcon color={teacherActionColor} size={24} />}
+                size={ButtonSize.medium}
+                title="Math mode"
+                variant={ButtonVariant.link}
+              />
+              <AssistantIconButton
+                aria-label="Keyboard"
+                color={ButtonColor.subtle}
+                icon={<KeyboardIcon color={teacherActionColor} size={24} />}
+                size={ButtonSize.medium}
+                title="Keyboard"
+                variant={ButtonVariant.link}
+              />
+            </AssistantComposerTools>
+            <AssistantSendButton
+              $isActive={canSendTeacherMessage}
+              aria-label="Send message"
+              color={ButtonColor.subtle}
+              disabled={!canSendTeacherMessage}
+              icon={
+                <ArrowUpwardIcon
+                  color={
+                    canSendTeacherMessage
+                      ? magma.colors.neutral100
+                      : magma.colors.neutral500
+                  }
+                  size={24}
+                />
+              }
+              onClick={handleTeacherMessageSend}
+              size={ButtonSize.medium}
+              title="Send message"
+              variant={ButtonVariant.solid}
+            />
+          </AssistantComposerFooter>
+        </TeacherComposerBox>
+      </TeacherPanelComposer>
+    </TeacherPanel>
   );
 }
 
@@ -2327,6 +2556,245 @@ const AssistantSendButton = styled(AssistantIconButton)<AssistantSendButtonProps
   }
 `;
 
+const TeacherPanel = styled.aside`
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  align-self: stretch;
+  flex-direction: column;
+  overflow: hidden;
+  border-left: 1px solid ${magma.colors.neutral300};
+  background: ${magma.colors.neutral100};
+  color: ${magma.colors.neutral700};
+
+  @media (max-width: ${magma.breakpoints.medium}px) {
+    min-height: calc(${magma.spaceScale.spacing14} * 2);
+    border-top: 1px solid ${magma.colors.neutral300};
+    border-left: 0;
+  }
+`;
+
+const TeacherPanelHeader = styled.div`
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: ${magma.spaceScale.spacing05};
+  padding: ${magma.spaceScale.spacing05};
+  border-bottom: 1px solid ${magma.colors.neutral300};
+  background: ${magma.colors.neutral100};
+`;
+
+const TeacherPanelHeadingGroup = styled.div`
+  min-width: 0;
+  flex: 1 1 auto;
+  color: ${magma.colors.neutral700};
+`;
+
+const TeacherPanelTitle = styled.h2`
+  margin: 0;
+  color: ${magma.colors.neutral700};
+  font-size: ${magma.typeScale.size04.fontSize};
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: ${magma.typeScale.size04.lineHeight};
+`;
+
+const TeacherPanelSubtitle = styled.p`
+  margin: 0;
+  color: ${magma.colors.neutral700};
+  font-size: ${magma.typeScale.size02.fontSize};
+  font-weight: 400;
+  letter-spacing: ${magma.typeScale.size02.letterSpacing};
+  line-height: ${magma.typeScale.size02.lineHeight};
+`;
+
+const TeacherPanelHeaderActions = styled.div`
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: ${magma.spaceScale.spacing03};
+`;
+
+const TeacherPanelIconButton = styled(IconButton)`
+  && {
+    width: ${magma.spaceScale.spacing07};
+    min-width: ${magma.spaceScale.spacing07};
+    height: ${magma.spaceScale.spacing07};
+    min-height: ${magma.spaceScale.spacing07};
+    padding: 0;
+    border: 1px solid ${magma.colors.neutral300};
+    border-radius: ${magma.borderRadius};
+    background: ${magma.colors.neutral100};
+    box-shadow: none;
+    color: ${magma.colors.neutral700};
+  }
+
+  &&:hover,
+  &&:focus {
+    background: ${magma.colors.neutral200};
+    color: ${magma.colors.neutral700};
+  }
+
+  span {
+    padding: 0;
+  }
+`;
+
+const TeacherPanelBody = styled.div`
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding: ${magma.spaceScale.spacing06} ${magma.spaceScale.spacing05};
+  background: ${magma.colors.neutral100};
+`;
+
+const TeacherPanelPrompt = styled.p`
+  margin: 0;
+  color: ${magma.colors.neutral700};
+  font-size: ${magma.typeScale.size02.fontSize};
+  font-weight: 400;
+  letter-spacing: ${magma.typeScale.size02.letterSpacing};
+  line-height: ${magma.typeScale.size02.lineHeight};
+`;
+
+const TeacherMessageGroup = styled.div`
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: ${magma.spaceScale.spacing05};
+`;
+
+const TeacherOutgoingMessageBlock = styled.div`
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: ${magma.spaceScale.spacing03};
+  padding: ${magma.spaceScale.spacing03} 0 ${magma.spaceScale.spacing03}
+    ${magma.spaceScale.spacing08};
+`;
+
+const TeacherIncomingMessageBlock = styled.div`
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: ${magma.spaceScale.spacing03};
+  padding: ${magma.spaceScale.spacing03} ${magma.spaceScale.spacing08}
+    ${magma.spaceScale.spacing03} 0;
+`;
+
+const TeacherOutgoingBubble = styled.p`
+  width: 100%;
+  max-width: ${teacherPanelWidth};
+  margin: 0;
+  padding: ${magma.spaceScale.spacing03} ${magma.spaceScale.spacing04};
+  border-radius: ${magma.borderRadius};
+  background: ${magma.colors.neutral200};
+  color: ${magma.colors.neutral700};
+  font-size: ${magma.typeScale.size03.fontSize};
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: ${magma.typeScale.size03.lineHeight};
+  word-break: break-word;
+`;
+
+const TeacherIncomingCopy = styled.p`
+  width: 100%;
+  max-width: ${teacherPanelWidth};
+  margin: 0;
+  color: ${magma.colors.neutral700};
+  font-size: ${magma.typeScale.size03.fontSize};
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: ${magma.typeScale.size03.lineHeight};
+  word-break: break-word;
+`;
+
+interface TeacherMessageMetadataProps {
+  $align: 'start' | 'end';
+}
+
+const TeacherMessageMetadata = styled.div<TeacherMessageMetadataProps>`
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: ${({ $align }) => ($align === 'end' ? 'flex-end' : 'flex-start')};
+  gap: ${magma.spaceScale.spacing03};
+`;
+
+const TeacherMessageSender = styled.span`
+  color: ${magma.colors.neutral700};
+  font-size: ${magma.typeScale.size01.fontSize};
+  font-weight: 400;
+  letter-spacing: 0.32px;
+  line-height: ${magma.typeScale.size01.lineHeight};
+  white-space: nowrap;
+`;
+
+const TeacherMessageTime = styled.span`
+  color: ${magma.colors.neutral500};
+  font-size: ${magma.typeScale.size01.fontSize};
+  font-weight: 400;
+  letter-spacing: 0.32px;
+  line-height: ${magma.typeScale.size01.lineHeight};
+  white-space: nowrap;
+`;
+
+const TeacherMetadataDot = styled.span`
+  width: ${magma.spaceScale.spacing02};
+  height: ${magma.spaceScale.spacing02};
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: ${magma.colors.neutral500};
+`;
+
+const TeacherPanelComposer = styled.div`
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  padding: ${magma.spaceScale.spacing05};
+  backdrop-filter: blur(2.6px);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.75) 100%);
+`;
+
+const TeacherComposerBox = styled.div`
+  display: flex;
+  width: 100%;
+  max-width: 768px;
+  flex-direction: column;
+  gap: ${magma.spaceScale.spacing03};
+  padding: ${magma.spaceScale.spacing04} ${magma.spaceScale.spacing04}
+    ${magma.spaceScale.spacing04} ${magma.spaceScale.spacing05};
+  border: 1px solid ${magma.colors.neutral300};
+  border-radius: ${magma.borderRadius};
+  background: ${magma.colors.neutral100};
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+`;
+
+const TeacherComposerInput = styled.input`
+  width: 100%;
+  min-height: ${magma.spaceScale.spacing09};
+  padding: 0 ${magma.spaceScale.spacing01};
+  border: 0;
+  outline: none;
+  color: ${magma.colors.neutral700};
+  font-family: ${magma.bodyFont};
+  font-size: ${magma.typeScale.size03.fontSize};
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: ${magma.typeScale.size03.lineHeight};
+
+  &::placeholder {
+    color: ${magma.colors.neutral500};
+    opacity: 1;
+  }
+`;
+
 const LearningNav = styled.nav`
   display: flex;
   grid-column: 1;
@@ -2574,7 +3042,7 @@ const PageColumns = styled.div`
   min-height: calc(
     100vh - (${magma.spaceScale.spacing09} + ${magma.spaceScale.spacing02})
   );
-  grid-template-columns: minmax(0, 1fr) 40px;
+  grid-template-columns: minmax(0, 1fr) ${courseToolRailWidth};
 
   @media (max-width: ${magma.breakpoints.medium}px) {
     grid-column: 1;
@@ -2680,6 +3148,28 @@ const ActivityDetailsButton = styled(IconButton)`
   }
 `;
 
+interface QuestionBodyLayoutProps {
+  $hasTeacherPanel: boolean;
+}
+
+const QuestionBodyLayout = styled.div<QuestionBodyLayoutProps>`
+  display: grid;
+  min-height: calc(
+    100vh - (${magma.spaceScale.spacing09} + ${magma.spaceScale.spacing02}) -
+      (${magma.spaceScale.spacing08} + ${magma.spaceScale.spacing02}) -
+      (${magma.spaceScale.spacing09} + ${magma.spaceScale.spacing02})
+  );
+  grid-template-columns: ${({ $hasTeacherPanel }) =>
+    $hasTeacherPanel
+      ? `minmax(0, 1fr) minmax(${teacherPanelMinWidth}, ${teacherPanelWidth})`
+      : 'minmax(0, 1fr)'};
+
+  @media (max-width: ${magma.breakpoints.medium}px) {
+    min-height: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+`;
+
 const Workspace = styled.section`
   display: flex;
   flex-direction: column;
@@ -2695,6 +3185,42 @@ const Workspace = styled.section`
   @media (max-width: ${magma.breakpoints.large}px) {
     max-width: none;
     padding: ${magma.spaceScale.spacing04};
+  }
+`;
+
+const QuestionTopActionRow = styled.div`
+  display: flex;
+  width: 100%;
+  align-items: center;
+  box-sizing: border-box;
+  justify-content: flex-end;
+  padding: 0 ${magma.spaceScale.spacing05};
+`;
+
+const AskTeacherButton = styled(IconButton)`
+  && {
+    min-height: calc(${magma.spaceScale.spacing07} - ${magma.spaceScale.spacing01});
+    padding: ${magma.spaceScale.spacing02} ${magma.spaceScale.spacing03};
+    border: 1px solid ${magma.colors.primary300};
+    border-radius: ${magma.borderRadius};
+    background: ${magma.colors.neutral100};
+    box-shadow: none;
+    color: ${magma.colors.primary500};
+    font-size: ${magma.typeScale.size01.fontSize};
+    font-weight: 500;
+    letter-spacing: 0.32px;
+    line-height: ${magma.typeScale.size01.lineHeight};
+  }
+
+  &&:hover,
+  &&:focus {
+    background: ${magma.colors.primary100};
+    color: ${magma.colors.primary500};
+  }
+
+  span {
+    gap: ${magma.spaceScale.spacing02};
+    padding: 0;
   }
 `;
 
@@ -2858,8 +3384,10 @@ const OverviewStartButton = styled(Button)`
 
 const QuestionArea = styled.div`
   display: grid;
+  box-sizing: border-box;
   grid-template-columns: minmax(0, 1fr) 40px;
   gap: ${magma.spaceScale.spacing04};
+  padding: 0 ${magma.spaceScale.spacing05};
 
   @media (max-width: ${magma.breakpoints.small}px) {
     grid-template-columns: minmax(0, 1fr);
@@ -3219,9 +3747,11 @@ const FeedbackActions = styled.div<FeedbackActionsProps>`
 const PaginationBar = styled.nav`
   display: flex;
   align-items: center;
+  box-sizing: border-box;
   justify-content: flex-end;
   gap: ${magma.spaceScale.spacing01};
   width: 100%;
+  padding: 0 ${magma.spaceScale.spacing05};
   overflow-x: auto;
 `;
 
