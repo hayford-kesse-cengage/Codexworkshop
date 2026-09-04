@@ -1,5 +1,5 @@
-import type { ChangeEvent } from 'react';
-import { useState } from 'react';
+import type { ChangeEvent, KeyboardEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   AIButton,
@@ -36,45 +36,62 @@ import {
   styled,
 } from 'react-magma-dom';
 import {
+  AccountCircleIcon,
   AccessTimeIcon,
   AddIcon,
   ArrowBackIcon,
   ArrowForwardIcon,
+  ArrowUpwardIcon,
   AutoAwesomeIcon,
   AutoStoriesIcon,
+  BuildIcon,
   CalendarTodayIcon,
   CancelIcon,
   CheckCircleIcon,
+  CheckIcon,
   ChecklistIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   CloseIcon,
+  CollectionsBookmarkIcon,
+  ContentCopyIcon,
+  DoubleArrowIcon,
   ExpandMoreIcon,
   FlagIcon,
   FormatSizeIcon,
+  FunctionsIcon,
   HelpIcon,
+  HistoryIcon,
+  HomeIcon,
+  KeyboardIcon,
   ListIcon,
   LogoutIcon,
   MenuBookIcon,
   PrintIcon,
+  ReceiptIcon,
   SchoolIcon,
   SearchIcon,
   SettingsAccessibilityIcon,
+  SettingsIcon,
   StarIcon,
   ThumbDownAltIcon,
   ThumbUpAltIcon,
   TranslateIcon,
   VideocamIcon,
   VolumeUpIcon,
+  WebIcon,
+  WorkIcon,
 } from 'react-magma-icons';
 
 import type { SubmissionMetadata } from '../../workshop/types';
 import mindTapLogo from './cengage-mindtap-logo.png';
+import masterItResourceImage from './master-it-resource.png';
 import railBongoIcon from './rail-bongo.png';
 import railFlashcardsIcon from './rail-flashcards.png';
 import railGlossaryIcon from './rail-glossary.png';
 import railNotesIcon from './rail-notes.png';
 import railProgressIcon from './rail-progress.png';
+import watchItResourceImage from './watch-it-resource.png';
 
 export const metadata: SubmissionMetadata = {
   title: 'Student Assistant Concept Check',
@@ -169,7 +186,35 @@ const resourceActions = [
   { label: 'Master it', Icon: SchoolIcon },
 ];
 
-const lrnoPageNumbers = [1, 2, 3];
+const assistantScriptedPrompts = [
+  "I'm having trouble understanding what a mixed number is. Can you show me an example?",
+  'How do I convert an improper fraction to a mixed number?',
+];
+
+const assistantExampleResponse =
+  'A mixed number combines a whole number with a proper fraction. For example, 2 3/4 means you have 2 whole units plus 3/4 of another unit. You\'ll often see mixed numbers when a quantity is greater than one but not a whole number.';
+
+const assistantConversionSteps = [
+  'To convert an improper fraction to a mixed number first divide the numerator by the denominator.',
+  'If there is no remainder, the improper fraction becomes a whole number. If there is a remainder, then a mixed number will result in the following form where the divisor of the mixed number will be the denominator from the original improper fraction.',
+];
+
+const firstQuestionNumber = 1;
+const secondQuestionNumber = 2;
+const thirdQuestionNumber = 3;
+const defaultQuestionNumber = 4;
+const totalQuestionCount = 4;
+const implementedQuestionNumbers = [
+  firstQuestionNumber,
+  secondQuestionNumber,
+  thirdQuestionNumber,
+  defaultQuestionNumber,
+];
+const checkableQuestionNumbers = [thirdQuestionNumber, defaultQuestionNumber];
+const lrnoPageNumbers = Array.from(
+  { length: totalQuestionCount },
+  (_unusedValue, index) => index + 1
+);
 
 const toolRailItems = [
   { label: 'My Content', Icon: MyContentIcon },
@@ -180,9 +225,30 @@ const toolRailItems = [
   { label: 'Progress', Icon: ProgressIcon },
 ];
 
-const answerInputWidth = magma.spaceScale.spacing11;
+const learningNavTopItems = [
+  { label: 'Home', Icon: HomeIcon },
+  { label: 'Account', Icon: AccountCircleIcon },
+  { label: 'Receipts', Icon: ReceiptIcon },
+  { label: 'Collections', Icon: CollectionsBookmarkIcon },
+  { label: 'WebAssign', Icon: WebIcon },
+];
+
+const learningNavBottomItems = [
+  { label: 'Tools', Icon: BuildIcon },
+  { label: 'Learning Path', Icon: SchoolIcon },
+  { label: 'Work', Icon: WorkIcon },
+  { label: 'Help', Icon: HelpIcon },
+];
+
+const answerInputWidth = '80px';
 const answerDividerWidth = magma.spaceScale.spacing12;
+const learningNavigationWidth = `calc(${magma.spaceScale.spacing12} + ${magma.spaceScale.spacing02} - 1px)`;
+const readerNavigationWidth = magma.spaceScale.spacing11;
+const readerToolRailWidth = `calc(${magma.spaceScale.spacing09} + ${magma.spaceScale.spacing03})`;
+const questionPageParam = 'question';
 const readItPageParam = 'read-it';
+const watchItPageParam = 'watch-it';
+const masterItPageParam = 'master-it';
 const activityOverviewPageParam = 'activity-overview';
 
 const initialAnswerValues = {
@@ -214,9 +280,20 @@ const overviewAttemptRows = [
 ];
 
 type AnswerField = keyof typeof initialAnswerValues;
+type AnswerValues = typeof initialAnswerValues;
+type AnswerValuesByQuestion = Partial<Record<number, AnswerValues>>;
 type AnswerFeedback = 'idle' | 'incorrect' | 'correct';
+type AnswerFeedbackByQuestion = Partial<Record<number, AnswerFeedback>>;
 
 export default function SinglePage() {
+  if (isMasterItPage()) {
+    return <MasterItPage />;
+  }
+
+  if (isWatchItPage()) {
+    return <WatchItPage />;
+  }
+
   if (isReadItPage()) {
     return <ReadItPage />;
   }
@@ -225,17 +302,39 @@ export default function SinglePage() {
     return <ActivityOverviewPage />;
   }
 
-  return <QuestionPrototype />;
+  if (isQuestionPage()) {
+    return <QuestionPrototype />;
+  }
+
+  return <ActivityOverviewPage />;
 }
 
 function QuestionPrototype() {
-  const [answerValues, setAnswerValues] = useState(initialAnswerValues);
-  const [answerFeedback, setAnswerFeedback] = useState<AnswerFeedback>('idle');
+  const activeQuestionNumber = getActiveQuestionNumber();
+  const [answerValuesByQuestion, setAnswerValuesByQuestion] =
+    useState<AnswerValuesByQuestion>({
+      [defaultQuestionNumber]: initialAnswerValues,
+    });
+  const [answerFeedbackByQuestion, setAnswerFeedbackByQuestion] =
+    useState<AnswerFeedbackByQuestion>({
+      [defaultQuestionNumber]: 'idle',
+    });
+  const [isStudentAssistantOpen, setIsStudentAssistantOpen] = useState(false);
+  const answerValues = answerValuesByQuestion[activeQuestionNumber] ?? initialAnswerValues;
+  const activeAnswerFeedback = answerFeedbackByQuestion[activeQuestionNumber] ?? 'idle';
+  const isCheckableQuestion = checkableQuestionNumbers.includes(activeQuestionNumber);
   const isCheckAnswerActive =
     answerValues.whole.trim().length > 0 &&
     answerValues.numerator.trim().length > 0 &&
     answerValues.denominator.trim().length > 0;
-  const hasAnswerFeedback = answerFeedback !== 'idle';
+  const hasAnswerFeedback = activeAnswerFeedback !== 'idle';
+  const isFirstQuestion = activeQuestionNumber === firstQuestionNumber;
+  const isThirdQuestion = activeQuestionNumber === thirdQuestionNumber;
+  const showCheckAnswer = isCheckableQuestion;
+  const showResourcesPanel =
+    activeQuestionNumber !== secondQuestionNumber && activeQuestionNumber !== thirdQuestionNumber;
+  const hasResourceStudentAssistant = showResourcesPanel && !isFirstQuestion;
+  const isIncorrectAnswer = activeAnswerFeedback === 'incorrect';
   const isCorrectAnswer =
     answerValues.whole.trim() === correctAnswerValues.whole &&
     answerValues.numerator.trim() === correctAnswerValues.numerator &&
@@ -244,10 +343,16 @@ function QuestionPrototype() {
   const handleAnswerChange =
     (field: AnswerField) =>
     (event: ChangeEvent<HTMLInputElement>): void => {
-      setAnswerFeedback('idle');
-      setAnswerValues((currentValues) => ({
-        ...currentValues,
-        [field]: event.target.value,
+      setAnswerFeedbackByQuestion((currentFeedbackByQuestion) => ({
+        ...currentFeedbackByQuestion,
+        [activeQuestionNumber]: 'idle',
+      }));
+      setAnswerValuesByQuestion((currentValuesByQuestion) => ({
+        ...currentValuesByQuestion,
+        [activeQuestionNumber]: {
+          ...(currentValuesByQuestion[activeQuestionNumber] ?? initialAnswerValues),
+          [field]: event.target.value,
+        },
       }));
     };
 
@@ -256,19 +361,39 @@ function QuestionPrototype() {
       return;
     }
 
-    setAnswerFeedback(isCorrectAnswer ? 'correct' : 'incorrect');
+    setAnswerFeedbackByQuestion((currentFeedbackByQuestion) => ({
+      ...currentFeedbackByQuestion,
+      [activeQuestionNumber]: isCorrectAnswer ? 'correct' : 'incorrect',
+    }));
+  };
+
+  const handleStudentAssistantToggle = (): void => {
+    setIsStudentAssistantOpen((currentValue) => !currentValue);
+  };
+
+  const handleResourceStudentAssistantOpen = (): void => {
+    if (!hasResourceStudentAssistant) {
+      return;
+    }
+
+    setIsStudentAssistantOpen(true);
   };
 
   return (
     <MindTapFrame aria-labelledby="activity-title">
+      <LearningNavigation />
+
       <ProductHeader>
         <BrandLockup>
           <LogoImage alt="Cengage MindTap" src={mindTapLogo} />
         </BrandLockup>
         <TopActions>
           <AIButton
+            aria-controls="student-assistant-chatbot"
+            aria-expanded={isStudentAssistantOpen}
             leadingIcon={<AutoAwesomeIcon />}
             leftColor={magma.colors.primary500}
+            onClick={handleStudentAssistantToggle}
             rightColor={magma.colors.success500}
             size={AIButtonSize.small}
             textTransform={AIButtonTextTransform.none}
@@ -333,7 +458,7 @@ function QuestionPrototype() {
               <QuestionPanel>
                 <ProgressHeader>
                   <Paragraph noMargins visualStyle={TypographyVisualStyle.bodyMedium}>
-                    1 of 3
+                    {activeQuestionNumber} of {totalQuestionCount}
                   </Paragraph>
                   <Separator aria-hidden="true" />
                   <Paragraph noMargins visualStyle={TypographyVisualStyle.bodyMedium}>
@@ -344,7 +469,7 @@ function QuestionPrototype() {
                   aria-label="Question progress"
                   color={ProgressBarColor.primary}
                   height={8}
-                  percentage={25}
+                  percentage={getQuestionProgressPercentage(activeQuestionNumber)}
                 />
 
                 <QuestionText noMargins>
@@ -363,53 +488,80 @@ function QuestionPrototype() {
 
                   <AnswerRow>
                     <AnswerInput>
-                      <Input
-                        inputSize={InputSize.medium}
-                        isLabelVisuallyHidden
-                        labelText="Whole number"
-                        onChange={handleAnswerChange('whole')}
-                        value={answerValues.whole}
-                        width={answerInputWidth}
-                      />
+                      <AnswerInputControl $feedbackState={activeAnswerFeedback}>
+                        <Input
+                          aria-invalid={isIncorrectAnswer}
+                          inputSize={InputSize.medium}
+                          isLabelVisuallyHidden
+                          labelText="Whole number"
+                          onChange={handleAnswerChange('whole')}
+                          value={answerValues.whole}
+                          width={answerInputWidth}
+                        />
+                        <AnswerFeedbackIcon feedbackState={activeAnswerFeedback} />
+                      </AnswerInputControl>
                     </AnswerInput>
                     <Fraction>
-                      <AnswerInput $hasBottomPadding $isStacked>
-                        <Input
-                          inputSize={InputSize.medium}
-                          isLabelVisuallyHidden
-                          labelText="Numerator"
-                          onChange={handleAnswerChange('numerator')}
-                          value={answerValues.numerator}
-                          width={answerInputWidth}
-                        />
+                      <AnswerInput
+                        $hasBottomPadding
+                        $isStacked
+                      >
+                        <AnswerInputControl $feedbackState={activeAnswerFeedback}>
+                          <Input
+                            aria-invalid={isIncorrectAnswer}
+                            inputSize={InputSize.medium}
+                            isLabelVisuallyHidden
+                            labelText="Numerator"
+                            onChange={handleAnswerChange('numerator')}
+                            value={answerValues.numerator}
+                            width={answerInputWidth}
+                          />
+                          <AnswerFeedbackIcon feedbackState={activeAnswerFeedback} />
+                        </AnswerInputControl>
                       </AnswerInput>
                       <AnswerFractionLine aria-hidden="true" />
-                      <AnswerInput $isStacked>
-                        <Input
-                          inputSize={InputSize.medium}
-                          isLabelVisuallyHidden
-                          labelText="Denominator"
-                          onChange={handleAnswerChange('denominator')}
-                          value={answerValues.denominator}
-                          width={answerInputWidth}
-                        />
+                      <AnswerInput
+                        $isStacked
+                      >
+                        <AnswerInputControl $feedbackState={activeAnswerFeedback}>
+                          <Input
+                            aria-invalid={isIncorrectAnswer}
+                            inputSize={InputSize.medium}
+                            isLabelVisuallyHidden
+                            labelText="Denominator"
+                            onChange={handleAnswerChange('denominator')}
+                            value={answerValues.denominator}
+                            width={answerInputWidth}
+                          />
+                          <AnswerFeedbackIcon feedbackState={activeAnswerFeedback} />
+                        </AnswerInputControl>
                       </AnswerInput>
                     </Fraction>
                   </AnswerRow>
                 </MathWork>
 
-                <CheckAnswerRow>
-                  <Button
-                    color={ButtonColor.subtle}
-                    disabled={!isCheckAnswerActive}
-                    onClick={handleCheckAnswer}
-                    size={ButtonSize.medium}
-                    textTransform={ButtonTextTransform.uppercase}
-                    variant={ButtonVariant.solid}
-                  >
-                    Check answer
-                  </Button>
-                </CheckAnswerRow>
+                {!hasAnswerFeedback && showResourcesPanel && (
+                  <ResourcesCardPanel
+                    isStudentAssistantOpen={isStudentAssistantOpen}
+                    onStudentAssistantClick={handleResourceStudentAssistantOpen}
+                    showStudentAssistant={!isFirstQuestion}
+                  />
+                )}
+
+                {showCheckAnswer && (
+                  <CheckAnswerRow>
+                    <Button
+                      color={ButtonColor.subtle}
+                      disabled={!isCheckAnswerActive}
+                      onClick={handleCheckAnswer}
+                      size={ButtonSize.medium}
+                      textTransform={ButtonTextTransform.uppercase}
+                      variant={ButtonVariant.solid}
+                    >
+                      Check answer
+                    </Button>
+                  </CheckAnswerRow>
+                )}
               </QuestionPanel>
 
               <QuestionToolbar aria-label="Question tools">
@@ -445,15 +597,21 @@ function QuestionPrototype() {
               </QuestionToolbar>
             </QuestionArea>
 
-            {answerFeedback === 'correct' ? (
-              <CorrectFeedbackCard />
-            ) : answerFeedback === 'incorrect' ? (
-              <IncorrectFeedbackCard />
+            {activeAnswerFeedback === 'correct' ? (
+              <CorrectFeedbackCard
+                questionNumber={activeQuestionNumber}
+                showResourceActions={!isThirdQuestion}
+              />
+            ) : activeAnswerFeedback === 'incorrect' ? (
+              <IncorrectFeedbackCard
+                questionNumber={activeQuestionNumber}
+                showResourceActions={!isThirdQuestion}
+              />
             ) : (
-              <ResourcesCardPanel />
+              null
             )}
 
-            <LrnoPagination />
+            <LrnoPagination currentQuestionNumber={activeQuestionNumber} />
           </Workspace>
         </MainColumn>
 
@@ -465,29 +623,348 @@ function QuestionPrototype() {
           ))}
         </ToolRail>
       </PageColumns>
+
+      {isStudentAssistantOpen && (
+        <StudentAssistantChatbot
+          onClose={() => setIsStudentAssistantOpen(false)}
+          questionNumber={activeQuestionNumber}
+        />
+      )}
     </MindTapFrame>
+  );
+}
+
+interface AnswerFeedbackIconProps {
+  feedbackState: AnswerFeedback;
+}
+
+function AnswerFeedbackIcon({ feedbackState }: AnswerFeedbackIconProps) {
+  if (feedbackState === 'correct') {
+    return (
+      <AnswerStatusIcon aria-hidden="true">
+        <CheckIcon color={magma.colors.success500} size={16} />
+      </AnswerStatusIcon>
+    );
+  }
+
+  if (feedbackState === 'incorrect') {
+    return (
+      <AnswerStatusIcon aria-hidden="true">
+        <CloseIcon color={magma.colors.danger500} size={16} />
+      </AnswerStatusIcon>
+    );
+  }
+
+  return null;
+}
+
+interface StudentAssistantChatbotProps {
+  onClose: () => void;
+  questionNumber: number;
+}
+
+function StudentAssistantChatbot({ onClose, questionNumber }: StudentAssistantChatbotProps) {
+  const assistantActionColor = magma.colors.neutral700;
+  const assistantMessagesRef = useRef<HTMLDivElement | null>(null);
+  const [assistantConversationStep, setAssistantConversationStep] = useState(0);
+  const [pendingAssistantStep, setPendingAssistantStep] = useState<number | null>(null);
+  const [composerValue, setComposerValue] = useState('');
+  const [submittedMessages, setSubmittedMessages] = useState<string[]>([]);
+  const nextPromptIndex =
+    assistantConversationStep >= 4
+      ? assistantScriptedPrompts.length
+      : assistantConversationStep >= 2
+        ? 1
+        : 0;
+  const canSendAssistantMessage =
+    composerValue.trim().length > 0 &&
+    pendingAssistantStep === null &&
+    nextPromptIndex < assistantScriptedPrompts.length;
+
+  useEffect(() => {
+    if (pendingAssistantStep === null) {
+      return undefined;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setAssistantConversationStep(pendingAssistantStep);
+      setPendingAssistantStep(null);
+    }, 650);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [pendingAssistantStep]);
+
+  useEffect(() => {
+    const messagesElement = assistantMessagesRef.current;
+
+    if (!messagesElement) {
+      return undefined;
+    }
+
+    const animationFrameId = window.requestAnimationFrame(() => {
+      messagesElement.scrollTop = messagesElement.scrollHeight;
+    });
+
+    return () => window.cancelAnimationFrame(animationFrameId);
+  }, [assistantConversationStep, submittedMessages]);
+
+  const handleAssistantMessageSend = (): void => {
+    if (!canSendAssistantMessage) {
+      return;
+    }
+
+    const messageIndex = nextPromptIndex;
+    const nextMessage = assistantScriptedPrompts[messageIndex];
+    const nextUserStep = messageIndex === 0 ? 1 : 3;
+    const nextAssistantStep = messageIndex === 0 ? 2 : 4;
+
+    setSubmittedMessages((currentMessages) => {
+      const nextMessages = [...currentMessages];
+      nextMessages[messageIndex] = nextMessage;
+      return nextMessages;
+    });
+    setAssistantConversationStep(nextUserStep);
+    setPendingAssistantStep(nextAssistantStep);
+    setComposerValue('');
+  };
+
+  const handleComposerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (event.key !== 'Enter' || event.shiftKey) {
+      return;
+    }
+
+    event.preventDefault();
+    handleAssistantMessageSend();
+  };
+
+  return (
+    <AssistantPanel
+      aria-label="Student Assistant chat"
+      aria-live="polite"
+      id="student-assistant-chatbot"
+    >
+      <AssistantHeader>
+        <AssistantRole>
+          <AutoAwesomeIcon color={magma.colors.primary500} size={24} />
+          <AssistantTitle>Student Assistant</AssistantTitle>
+        </AssistantRole>
+
+        <AssistantHeaderActions>
+          <AssistantIconButton
+            aria-label="Conversation history"
+            color={ButtonColor.subtle}
+            icon={<HistoryIcon color={assistantActionColor} size={20} />}
+            size={ButtonSize.medium}
+            title="Conversation history"
+            variant={ButtonVariant.link}
+          />
+          <AssistantIconButton
+            aria-label="Assistant settings"
+            color={ButtonColor.subtle}
+            icon={<SettingsIcon color={assistantActionColor} size={20} />}
+            size={ButtonSize.medium}
+            title="Assistant settings"
+            variant={ButtonVariant.link}
+          />
+          <AssistantIconButton
+            aria-label="Close Student Assistant"
+            color={ButtonColor.subtle}
+            icon={<CloseIcon color={assistantActionColor} size={20} />}
+            onClick={onClose}
+            size={ButtonSize.medium}
+            title="Close Student Assistant"
+            variant={ButtonVariant.link}
+          />
+        </AssistantHeaderActions>
+      </AssistantHeader>
+
+      <AssistantMessages ref={assistantMessagesRef}>
+        <AssistantMessageGroup>
+          <AssistantMessageCopy>
+            I see you're on Chapter 02 Concept Check 1: Fractions, question {questionNumber}.
+            How can I help you?
+          </AssistantMessageCopy>
+          <AssistantResponseActions actionColor={assistantActionColor} />
+        </AssistantMessageGroup>
+
+        {assistantConversationStep >= 1 && (
+          <AssistantUserMessage>
+            {submittedMessages[0] ?? assistantScriptedPrompts[0]}
+          </AssistantUserMessage>
+        )}
+
+        {assistantConversationStep >= 2 && (
+          <>
+            <AssistantMessageGroup>
+              <AssistantMessageCopy>{assistantExampleResponse}</AssistantMessageCopy>
+              <AssistantResponseActions actionColor={assistantActionColor} />
+            </AssistantMessageGroup>
+          </>
+        )}
+
+        {assistantConversationStep >= 3 && (
+          <>
+            <AssistantUserMessage>
+              {submittedMessages[1] ?? assistantScriptedPrompts[1]}
+            </AssistantUserMessage>
+          </>
+        )}
+
+        {assistantConversationStep >= 4 && (
+          <>
+            <AssistantMessageGroup>
+              <AssistantRichMessageCopy>
+                {assistantConversionSteps.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </AssistantRichMessageCopy>
+              <AssistantFormulaBlock aria-label="Mixed number form">
+                <AssistantFormulaLabel>whole number</AssistantFormulaLabel>
+                <AssistantFormulaFraction>
+                  <AssistantFormulaLabel>remainder</AssistantFormulaLabel>
+                  <AssistantFormulaLine aria-hidden="true" />
+                  <AssistantFormulaLabel>divisor</AssistantFormulaLabel>
+                </AssistantFormulaFraction>
+              </AssistantFormulaBlock>
+              <AssistantResponseActions actionColor={assistantActionColor} />
+            </AssistantMessageGroup>
+          </>
+        )}
+      </AssistantMessages>
+
+      <AssistantComposer>
+        <AssistantComposerLabel htmlFor="student-assistant-composer">
+          Ask Student Assistant
+        </AssistantComposerLabel>
+        <AssistantComposerInput
+          id="student-assistant-composer"
+          onChange={(event) => setComposerValue(event.target.value)}
+          onKeyDown={handleComposerKeyDown}
+          placeholder="How can student assistant help"
+          value={composerValue}
+        />
+        <AssistantComposerFooter>
+          <AssistantComposerTools>
+            <AssistantIconButton
+              aria-label="Add content"
+              color={ButtonColor.subtle}
+              icon={<AddIcon color={assistantActionColor} size={20} />}
+              size={ButtonSize.medium}
+              title="Add content"
+              variant={ButtonVariant.link}
+            />
+            <AssistantIconButton
+              aria-label="Math mode"
+              color={ButtonColor.subtle}
+              icon={<FunctionsIcon color={assistantActionColor} size={20} />}
+              size={ButtonSize.medium}
+              title="Math mode"
+              variant={ButtonVariant.link}
+            />
+            <AssistantIconButton
+              aria-label="Keyboard"
+              color={ButtonColor.subtle}
+              icon={<KeyboardIcon color={assistantActionColor} size={20} />}
+              size={ButtonSize.medium}
+              title="Keyboard"
+              variant={ButtonVariant.link}
+            />
+          </AssistantComposerTools>
+          <AssistantSendButton
+            $isActive={canSendAssistantMessage}
+            aria-label="Send message"
+            color={ButtonColor.subtle}
+            disabled={!canSendAssistantMessage}
+            icon={
+              <ArrowUpwardIcon
+                color={
+                  canSendAssistantMessage
+                    ? magma.colors.neutral100
+                    : magma.colors.neutral500
+                }
+                size={20}
+              />
+            }
+            onClick={handleAssistantMessageSend}
+            size={ButtonSize.medium}
+            title="Send message"
+            variant={ButtonVariant.solid}
+          />
+        </AssistantComposerFooter>
+      </AssistantComposer>
+    </AssistantPanel>
+  );
+}
+
+interface AssistantResponseActionsProps {
+  actionColor: string;
+}
+
+function AssistantResponseActions({ actionColor }: AssistantResponseActionsProps) {
+  return (
+    <AssistantReactions aria-label="Response actions">
+      <AssistantReactionButton
+        aria-label="Good response"
+        color={ButtonColor.subtle}
+        icon={<ThumbUpAltIcon color={actionColor} size={16} />}
+        size={ButtonSize.small}
+        title="Good response"
+        variant={ButtonVariant.link}
+      />
+      <AssistantReactionButton
+        aria-label="Bad response"
+        color={ButtonColor.subtle}
+        icon={<ThumbDownAltIcon color={actionColor} size={16} />}
+        size={ButtonSize.small}
+        title="Bad response"
+        variant={ButtonVariant.link}
+      />
+      <AssistantReactionButton
+        aria-label="Copy response"
+        color={ButtonColor.subtle}
+        icon={<ContentCopyIcon color={actionColor} size={16} />}
+        size={ButtonSize.small}
+        title="Copy response"
+        variant={ButtonVariant.link}
+      />
+      <AssistantReactionButton
+        aria-label="Read response aloud"
+        color={ButtonColor.subtle}
+        icon={<VolumeUpIcon color={actionColor} size={16} />}
+        size={ButtonSize.small}
+        title="Read response aloud"
+        variant={ButtonVariant.link}
+      />
+    </AssistantReactions>
   );
 }
 
 function ActivityOverviewPage() {
   return (
     <MindTapFrame aria-labelledby="overview-title">
+      <LearningNavigation />
+
       <OverviewProductHeader>
         <BrandLockup>
           <LogoImage alt="Cengage MindTap" src={mindTapLogo} />
         </BrandLockup>
         <OverviewTopActions>
-          <SearchCue>
+          <OverviewSearchCue>
             <SearchIcon color={magma.colors.success500} size={18} />
             <span>Search this course</span>
-          </SearchCue>
-          <IconButton
+          </OverviewSearchCue>
+          <OverviewHelpButton
             aria-label="Help"
             color={ButtonColor.subtle}
             icon={<HelpIcon />}
             shape={ButtonShape.round}
             size={ButtonSize.small}
           />
+          <OverviewUserCue aria-label="User menu" title="User menu">
+            <AccountCircleIcon color={magma.colors.neutral500} size={24} />
+            <span>User</span>
+            <ExpandMoreIcon color={magma.colors.neutral500} size={20} />
+          </OverviewUserCue>
         </OverviewTopActions>
       </OverviewProductHeader>
 
@@ -598,24 +1075,98 @@ function ActivityOverviewPage() {
   );
 }
 
-function LrnoPagination() {
+function LearningNavigation() {
+  return (
+    <LearningNav aria-label="Learning navigation">
+      <LearningNavExpandButton
+        aria-label="Expand navigation"
+        color={ButtonColor.subtle}
+        icon={<DoubleArrowIcon color={magma.colors.tertiary500} size={24} />}
+        size={ButtonSize.medium}
+        title="Expand navigation"
+        variant={ButtonVariant.link}
+      />
+
+      <LearningNavSection>
+        {learningNavTopItems.map(({ label, Icon }) => (
+          <LearningNavItemButton
+            key={label}
+            aria-label={label}
+            color={ButtonColor.subtle}
+            icon={<Icon color={magma.colors.tertiary500} size={24} />}
+            size={ButtonSize.medium}
+            title={label}
+            variant={ButtonVariant.link}
+          />
+        ))}
+      </LearningNavSection>
+
+      <LearningNavUtilitySection>
+        {learningNavBottomItems.map(({ label, Icon }) => (
+          <LearningNavItemButton
+            key={label}
+            aria-label={label}
+            color={ButtonColor.subtle}
+            icon={<Icon color={magma.colors.tertiary500} size={24} />}
+            size={ButtonSize.medium}
+            title={label}
+            variant={ButtonVariant.link}
+          />
+        ))}
+      </LearningNavUtilitySection>
+
+      <LearningNavSignOutButton
+        aria-label="Sign out"
+        color={ButtonColor.subtle}
+        icon={<LogoutIcon color={magma.colors.tertiary500} size={24} />}
+        size={ButtonSize.medium}
+        title="Sign out"
+        variant={ButtonVariant.link}
+      />
+    </LearningNav>
+  );
+}
+
+interface LrnoPaginationProps {
+  currentQuestionNumber: number;
+}
+
+function LrnoPagination({ currentQuestionNumber }: LrnoPaginationProps) {
+  const previousQuestionNumber = currentQuestionNumber - 1;
+  const nextQuestionNumber = currentQuestionNumber + 1;
+  const canMoveToPrevious = implementedQuestionNumbers.includes(previousQuestionNumber);
+  const canMoveToNext = implementedQuestionNumbers.includes(nextQuestionNumber);
+
   return (
     <PaginationBar aria-label="Question navigation">
       <LrnoPreviousButton
         aria-label="Previous question"
         color={ButtonColor.subtle}
-        icon={<ArrowBackIcon color={magma.colors.primary500} />}
+        disabled={!canMoveToPrevious}
+        icon={
+          <ArrowBackIcon
+            color={
+              !canMoveToPrevious
+                ? magma.colors.neutral500
+                : magma.colors.primary500
+            }
+          />
+        }
+        onClick={canMoveToPrevious ? () => navigateToQuestionNumber(previousQuestionNumber) : undefined}
         size={ButtonSize.medium}
       />
       {lrnoPageNumbers.map((pageNumber) => {
-        const isSelected = pageNumber === 1;
+        const isSelected = pageNumber === currentQuestionNumber;
+        const isCompleted = pageNumber < currentQuestionNumber;
+        const hasQuestionScreen = implementedQuestionNumbers.includes(pageNumber);
 
         return (
           <LrnoPageButton
             key={pageNumber}
             aria-current={isSelected ? 'page' : undefined}
-            className={isSelected ? 'is-selected' : undefined}
+            className={isSelected ? 'is-selected' : isCompleted ? 'is-completed' : undefined}
             color={ButtonColor.subtle}
+            onClick={hasQuestionScreen ? () => navigateToQuestionNumber(pageNumber) : undefined}
             size={ButtonSize.medium}
             textTransform={ButtonTextTransform.none}
             variant={ButtonVariant.link}
@@ -628,6 +1179,7 @@ function LrnoPagination() {
         color={ButtonColor.primary}
         icon={<ArrowForwardIcon color={magma.colors.neutral100} />}
         iconPosition={ButtonIconPosition.right}
+        onClick={canMoveToNext ? () => navigateToQuestionNumber(nextQuestionNumber) : undefined}
         size={ButtonSize.medium}
         textTransform={ButtonTextTransform.uppercase}
       >
@@ -637,7 +1189,17 @@ function LrnoPagination() {
   );
 }
 
-function ResourcesCardPanel() {
+interface ResourcesCardPanelProps {
+  isStudentAssistantOpen?: boolean;
+  onStudentAssistantClick?: () => void;
+  showStudentAssistant?: boolean;
+}
+
+function ResourcesCardPanel({
+  isStudentAssistantOpen = false,
+  onStudentAssistantClick,
+  showStudentAssistant = true,
+}: ResourcesCardPanelProps) {
   return (
     <ResourcesCard>
       <ResourcesContent>
@@ -651,7 +1213,7 @@ function ResourcesCardPanel() {
                   color={ButtonColor.subtle}
                   icon={<Icon />}
                   iconPosition={ButtonIconPosition.left}
-                  onClick={label === 'Read it' ? openReadItPage : undefined}
+                  onClick={getResourceActionHandler(label)}
                   size={ButtonSize.small}
                   textTransform={ButtonTextTransform.none}
                 >
@@ -659,15 +1221,20 @@ function ResourcesCardPanel() {
                 </IconButton>
               ))}
             </ResourceButtonGroup>
-            <IconButton
-              color={ButtonColor.secondary}
-              icon={<AutoAwesomeIcon />}
-              iconPosition={ButtonIconPosition.left}
-              size={ButtonSize.small}
-              textTransform={ButtonTextTransform.none}
-            >
-              Ask Student assistant
-            </IconButton>
+            {showStudentAssistant && (
+              <IconButton
+                aria-controls="student-assistant-chatbot"
+                aria-expanded={isStudentAssistantOpen}
+                color={ButtonColor.secondary}
+                icon={<AutoAwesomeIcon />}
+                iconPosition={ButtonIconPosition.left}
+                onClick={onStudentAssistantClick}
+                size={ButtonSize.small}
+                textTransform={ButtonTextTransform.none}
+              >
+                Ask Student assistant
+              </IconButton>
+            )}
           </ResourcesRow>
         </CompactCardBody>
       </ResourcesContent>
@@ -675,12 +1242,20 @@ function ResourcesCardPanel() {
   );
 }
 
-function IncorrectFeedbackCard() {
+interface QuestionFeedbackCardProps {
+  questionNumber: number;
+  showResourceActions?: boolean;
+}
+
+function IncorrectFeedbackCard({
+  questionNumber,
+  showResourceActions = true,
+}: QuestionFeedbackCardProps) {
   return (
     <FeedbackCard aria-live="polite">
       <FeedbackContent>
         <FeedbackQuestionLabel noMargins visualStyle={TypographyVisualStyle.bodyXSmall}>
-          Question 1 of 3
+          Question {questionNumber} of {totalQuestionCount}
         </FeedbackQuestionLabel>
 
         <FeedbackBody>
@@ -746,22 +1321,24 @@ function IncorrectFeedbackCard() {
             />
           </FeedbackRating>
 
-          <FeedbackActions>
-            <ResourceButtonGroup>
-              {resourceActions.map(({ label, Icon }) => (
-                <IconButton
-                  key={label}
-                  color={ButtonColor.subtle}
-                  icon={<Icon />}
-                  iconPosition={ButtonIconPosition.left}
-                  onClick={label === 'Read it' ? openReadItPage : undefined}
-                  size={ButtonSize.small}
-                  textTransform={ButtonTextTransform.none}
-                >
-                  {label}
-                </IconButton>
-              ))}
-            </ResourceButtonGroup>
+          <FeedbackActions $showResourceActions={showResourceActions}>
+            {showResourceActions && (
+              <ResourceButtonGroup>
+                {resourceActions.map(({ label, Icon }) => (
+                  <IconButton
+                    key={label}
+                    color={ButtonColor.subtle}
+                    icon={<Icon />}
+                    iconPosition={ButtonIconPosition.left}
+                    onClick={getResourceActionHandler(label)}
+                    size={ButtonSize.small}
+                    textTransform={ButtonTextTransform.none}
+                  >
+                    {label}
+                  </IconButton>
+                ))}
+              </ResourceButtonGroup>
+            )}
             <IconButton
               color={ButtonColor.secondary}
               icon={<AutoAwesomeIcon />}
@@ -778,12 +1355,15 @@ function IncorrectFeedbackCard() {
   );
 }
 
-function CorrectFeedbackCard() {
+function CorrectFeedbackCard({
+  questionNumber,
+  showResourceActions = true,
+}: QuestionFeedbackCardProps) {
   return (
     <FeedbackCard aria-live="polite">
       <FeedbackContent>
         <FeedbackQuestionLabel noMargins visualStyle={TypographyVisualStyle.bodyXSmall}>
-          Question 1 of 3
+          Question {questionNumber} of {totalQuestionCount}
         </FeedbackQuestionLabel>
 
         <FeedbackBody>
@@ -828,22 +1408,24 @@ function CorrectFeedbackCard() {
             />
           </FeedbackRating>
 
-          <FeedbackActions>
-            <ResourceButtonGroup>
-              {resourceActions.map(({ label, Icon }) => (
-                <IconButton
-                  key={label}
-                  color={ButtonColor.subtle}
-                  icon={<Icon />}
-                  iconPosition={ButtonIconPosition.left}
-                  onClick={label === 'Read it' ? openReadItPage : undefined}
-                  size={ButtonSize.small}
-                  textTransform={ButtonTextTransform.none}
-                >
-                  {label}
-                </IconButton>
-              ))}
-            </ResourceButtonGroup>
+          <FeedbackActions $showResourceActions={showResourceActions}>
+            {showResourceActions && (
+              <ResourceButtonGroup>
+                {resourceActions.map(({ label, Icon }) => (
+                  <IconButton
+                    key={label}
+                    color={ButtonColor.subtle}
+                    icon={<Icon />}
+                    iconPosition={ButtonIconPosition.left}
+                    onClick={getResourceActionHandler(label)}
+                    size={ButtonSize.small}
+                    textTransform={ButtonTextTransform.none}
+                  >
+                    {label}
+                  </IconButton>
+                ))}
+              </ResourceButtonGroup>
+            )}
             <IconButton
               color={ButtonColor.secondary}
               icon={<AutoAwesomeIcon />}
@@ -1003,15 +1585,61 @@ function ReadItPage() {
         </ReaderProgressFooter>
       </ReaderApp>
 
-      <ToolRail aria-label="Course tools">
+      <ReaderToolRail aria-label="Course tools">
         {toolRailItems.map(({ label, Icon }) => (
-          <RailButton key={label} aria-label={label} title={label}>
+          <ReaderRailButton key={label} aria-label={label} title={label}>
             <Icon size={32} />
-          </RailButton>
+          </ReaderRailButton>
         ))}
-      </ToolRail>
+      </ReaderToolRail>
     </ReaderFrame>
   );
+}
+
+function WatchItPage() {
+  return (
+    <ResourceScreenshotFrame
+      $backgroundColor={magma.colors.neutral900}
+      aria-label="Watch it resource"
+    >
+      <ResourceScreenshotImage
+        $maxWidth="1355px"
+        alt="Watch it resource screenshot"
+        src={watchItResourceImage}
+      />
+    </ResourceScreenshotFrame>
+  );
+}
+
+function MasterItPage() {
+  return (
+    <ResourceScreenshotFrame
+      $backgroundColor={magma.colors.neutral100}
+      aria-label="Master it resource"
+    >
+      <ResourceScreenshotImage
+        $maxWidth="1600px"
+        alt="Master it resource screenshot"
+        src={masterItResourceImage}
+      />
+    </ResourceScreenshotFrame>
+  );
+}
+
+function isMasterItPage(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+
+  return new URLSearchParams(window.location.search).get('page') === masterItPageParam;
+}
+
+function isWatchItPage(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+
+  return new URLSearchParams(window.location.search).get('page') === watchItPageParam;
 }
 
 function isReadItPage(): boolean {
@@ -1030,6 +1658,34 @@ function isActivityOverviewPage(): boolean {
   return new URLSearchParams(window.location.search).get('page') === activityOverviewPageParam;
 }
 
+function isQuestionPage(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+
+  const questionNumber = Number(
+    new URLSearchParams(window.location.search).get(questionPageParam)
+  );
+
+  return implementedQuestionNumbers.includes(questionNumber);
+}
+
+function getActiveQuestionNumber(): number {
+  if (typeof window === 'undefined') {
+    return defaultQuestionNumber;
+  }
+
+  const questionNumber = Number(
+    new URLSearchParams(window.location.search).get(questionPageParam)
+  );
+
+  return implementedQuestionNumbers.includes(questionNumber) ? questionNumber : defaultQuestionNumber;
+}
+
+function getQuestionProgressPercentage(questionNumber: number): number {
+  return (questionNumber / totalQuestionCount) * 100;
+}
+
 function openReadItPage(): void {
   if (typeof window === 'undefined') {
     return;
@@ -1037,7 +1693,46 @@ function openReadItPage(): void {
 
   const readItUrl = new URL(window.location.href);
   readItUrl.searchParams.set('page', readItPageParam);
+  readItUrl.searchParams.delete(questionPageParam);
   window.open(readItUrl.toString(), '_blank', 'noopener,noreferrer');
+}
+
+function openWatchItPage(): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  const watchItUrl = new URL(window.location.href);
+  watchItUrl.searchParams.set('page', watchItPageParam);
+  watchItUrl.searchParams.delete(questionPageParam);
+  window.open(watchItUrl.toString(), '_blank', 'noopener,noreferrer');
+}
+
+function openMasterItPage(): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  const masterItUrl = new URL(window.location.href);
+  masterItUrl.searchParams.set('page', masterItPageParam);
+  masterItUrl.searchParams.delete(questionPageParam);
+  window.open(masterItUrl.toString(), '_blank', 'noopener,noreferrer');
+}
+
+function getResourceActionHandler(label: string): (() => void) | undefined {
+  if (label === 'Read it') {
+    return openReadItPage;
+  }
+
+  if (label === 'Watch it') {
+    return openWatchItPage;
+  }
+
+  if (label === 'Master it') {
+    return openMasterItPage;
+  }
+
+  return undefined;
 }
 
 function navigateToActivityOverview(): void {
@@ -1046,24 +1741,55 @@ function navigateToActivityOverview(): void {
   }
 
   const overviewUrl = new URL(window.location.href);
-  overviewUrl.searchParams.set('page', activityOverviewPageParam);
+  overviewUrl.searchParams.delete('page');
+  overviewUrl.searchParams.delete(questionPageParam);
   window.location.assign(overviewUrl.toString());
 }
 
 function navigateToQuestionPage(): void {
+  navigateToQuestionNumber(firstQuestionNumber);
+}
+
+function navigateToQuestionNumber(questionNumber: number): void {
   if (typeof window === 'undefined') {
     return;
   }
 
   const questionUrl = new URL(window.location.href);
   questionUrl.searchParams.delete('page');
+  questionUrl.searchParams.set(questionPageParam, String(questionNumber));
+
   window.location.assign(questionUrl.toString());
 }
+
+interface ResourceScreenshotFrameProps {
+  $backgroundColor: string;
+}
+
+interface ResourceScreenshotImageProps {
+  $maxWidth: string;
+}
+
+const ResourceScreenshotFrame = styled.main<ResourceScreenshotFrameProps>`
+  display: flex;
+  min-height: 100vh;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: auto;
+  background: ${({ $backgroundColor }) => $backgroundColor};
+`;
+
+const ResourceScreenshotImage = styled.img<ResourceScreenshotImageProps>`
+  display: block;
+  width: 100%;
+  max-width: ${({ $maxWidth }) => $maxWidth};
+  height: auto;
+`;
 
 const ReaderFrame = styled.main`
   display: grid;
   min-height: 100vh;
-  grid-template-columns: ${magma.spaceScale.spacing12} minmax(0, 1fr) 40px;
+  grid-template-columns: ${readerNavigationWidth} minmax(0, 1fr) ${readerToolRailWidth};
   overflow: hidden;
   background: ${magma.colors.neutral100};
   color: ${magma.colors.neutral700};
@@ -1089,7 +1815,7 @@ const ReaderNavigation = styled.nav`
 const ReaderNavButton = styled.button`
   display: inline-flex;
   width: 100%;
-  min-height: ${magma.spaceScale.spacing12};
+  min-height: ${readerNavigationWidth};
   align-items: center;
   justify-content: center;
   padding: 0;
@@ -1130,7 +1856,7 @@ const ReaderHeader = styled.header`
 
 const ReaderChapterBar = styled.div`
   display: flex;
-  min-height: 42px;
+  min-height: ${magma.spaceScale.spacing08};
   align-items: center;
   justify-content: space-between;
   padding: 0 ${magma.spaceScale.spacing05};
@@ -1189,7 +1915,7 @@ const ReaderPageTurn = styled.button`
   cursor: pointer;
 
   &:last-of-type {
-    border-radius: ${magma.borderRadius};
+    border-radius: ${magma.borderRadius} 0 0 ${magma.borderRadius};
   }
 
   @media (max-width: ${magma.breakpoints.medium}px) {
@@ -1285,9 +2011,448 @@ const ReaderProgressDot = styled.span`
   background: ${magma.colors.info600};
 `;
 
+const ReaderToolRail = styled.aside`
+  display: flex;
+  width: ${readerToolRailWidth};
+  flex-direction: column;
+  align-items: center;
+  gap: ${magma.spaceScale.spacing04};
+  padding: ${magma.spaceScale.spacing05} ${magma.spaceScale.spacing02};
+  background: ${magma.colors.neutral600};
+
+  @media (max-width: ${magma.breakpoints.medium}px) {
+    flex-direction: row;
+    justify-content: center;
+  }
+`;
+
+const ReaderRailButton = styled.button`
+  display: inline-grid;
+  width: ${magma.spaceScale.spacing09};
+  height: ${magma.spaceScale.spacing09};
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: ${magma.colors.tertiary500};
+`;
+
+const AssistantPanel = styled.aside`
+  position: fixed;
+  z-index: 4;
+  right: calc(${magma.spaceScale.spacing09} + ${magma.spaceScale.spacing06});
+  bottom: ${magma.spaceScale.spacing06};
+  display: flex;
+  width: min(
+    calc(100vw - ${magma.spaceScale.spacing08}),
+    calc(
+      ${magma.spaceScale.spacing14} + ${magma.spaceScale.spacing14} +
+        ${magma.spaceScale.spacing14} + ${magma.spaceScale.spacing03} +
+        ${magma.spaceScale.spacing02}
+    )
+  );
+  height: min(
+    calc(
+      ${magma.spaceScale.spacing14} + ${magma.spaceScale.spacing14} +
+        ${magma.spaceScale.spacing14} + ${magma.spaceScale.spacing14} +
+        ${magma.spaceScale.spacing06} - ${magma.spaceScale.spacing03}
+    ),
+    calc(
+      100vh - (${magma.spaceScale.spacing14} + ${magma.spaceScale.spacing14} +
+            ${magma.spaceScale.spacing06} + ${magma.spaceScale.spacing04})
+    )
+  );
+  min-height: calc(${magma.spaceScale.spacing14} + ${magma.spaceScale.spacing14});
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid ${magma.colors.neutral300};
+  border-radius: ${magma.borderRadius};
+  background: ${magma.colors.neutral100};
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  color: ${magma.colors.neutral700};
+
+  @media (max-width: ${magma.breakpoints.medium}px) {
+    top: ${magma.spaceScale.spacing04};
+    right: ${magma.spaceScale.spacing04};
+    bottom: ${magma.spaceScale.spacing04};
+    left: ${magma.spaceScale.spacing04};
+    width: auto;
+    height: auto;
+  }
+`;
+
+const AssistantHeader = styled.div`
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: ${magma.spaceScale.spacing04};
+  padding: ${magma.spaceScale.spacing04} ${magma.spaceScale.spacing05};
+  background: linear-gradient(
+    180deg,
+    ${magma.colors.neutral100} 64%,
+    rgba(255, 255, 255, 0)
+  );
+`;
+
+const AssistantRole = styled.div`
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: ${magma.spaceScale.spacing03};
+  padding: ${magma.spaceScale.spacing02} ${magma.spaceScale.spacing03};
+`;
+
+const AssistantTitle = styled.span`
+  overflow: hidden;
+  background: linear-gradient(270deg, ${magma.colors.success500}, ${magma.colors.primary500});
+  background-clip: text;
+  color: ${magma.colors.primary500};
+  font-size: ${magma.typeScale.size04.fontSize};
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: ${magma.typeScale.size04.lineHeight};
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+`;
+
+const AssistantHeaderActions = styled.div`
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: ${magma.spaceScale.spacing02};
+`;
+
+const AssistantIconButton = styled(IconButton)`
+  && {
+    width: ${magma.spaceScale.spacing09};
+    min-width: ${magma.spaceScale.spacing09};
+    height: ${magma.spaceScale.spacing09};
+    min-height: ${magma.spaceScale.spacing09};
+    padding: 0;
+    border: 0;
+    border-radius: ${magma.borderRadius};
+    background: transparent;
+    box-shadow: none;
+    color: ${magma.colors.neutral700};
+  }
+
+  &&:hover,
+  &&:focus {
+    background: ${magma.colors.neutral200};
+    color: ${magma.colors.neutral700};
+  }
+
+  span {
+    padding: 0;
+  }
+`;
+
+const AssistantMessages = styled.div`
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: ${magma.spaceScale.spacing05};
+  overflow-y: auto;
+  padding: ${magma.spaceScale.spacing05};
+`;
+
+const AssistantMessageGroup = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${magma.spaceScale.spacing03};
+  padding: ${magma.spaceScale.spacing03};
+`;
+
+const AssistantMessageCopy = styled.p`
+  margin: 0;
+  color: ${magma.colors.neutral700};
+  font-size: ${magma.typeScale.size03.fontSize};
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: ${magma.typeScale.size03.lineHeight};
+`;
+
+const AssistantRichMessageCopy = styled.div`
+  color: ${magma.colors.neutral700};
+  font-size: ${magma.typeScale.size03.fontSize};
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: ${magma.typeScale.size03.lineHeight};
+
+  p {
+    margin: 0 0 ${magma.spaceScale.spacing03};
+  }
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+`;
+
+const AssistantReactions = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: ${magma.spaceScale.spacing02};
+`;
+
+const AssistantReactionButton = styled(AssistantIconButton)`
+  && {
+    width: calc(${magma.spaceScale.spacing07} + ${magma.spaceScale.spacing02});
+    min-width: calc(${magma.spaceScale.spacing07} + ${magma.spaceScale.spacing02});
+    height: calc(${magma.spaceScale.spacing07} + ${magma.spaceScale.spacing02});
+    min-height: calc(${magma.spaceScale.spacing07} + ${magma.spaceScale.spacing02});
+  }
+`;
+
+const AssistantUserMessage = styled.p`
+  align-self: flex-end;
+  max-width: 76%;
+  margin: 0;
+  padding: ${magma.spaceScale.spacing03};
+  border-radius: ${magma.borderRadius};
+  background: ${magma.colors.primary100};
+  color: ${magma.colors.primary500};
+  font-size: ${magma.typeScale.size03.fontSize};
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: ${magma.typeScale.size03.lineHeight};
+`;
+
+const AssistantFormulaBlock = styled.div`
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: ${magma.spaceScale.spacing04};
+  padding: ${magma.spaceScale.spacing04} ${magma.spaceScale.spacing05};
+  border-radius: ${magma.borderRadius};
+  background: ${magma.colors.neutral200};
+`;
+
+const AssistantFormulaFraction = styled.span`
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+`;
+
+const AssistantFormulaLabel = styled.span`
+  color: ${magma.colors.neutral700};
+  font-size: ${magma.typeScale.size02.fontSize};
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: ${magma.typeScale.size02.lineHeight};
+  white-space: nowrap;
+`;
+
+const AssistantFormulaLine = styled.span`
+  width: calc(${magma.spaceScale.spacing10} + ${magma.spaceScale.spacing03});
+  height: 1px;
+  background: ${magma.colors.neutral700};
+`;
+
+const AssistantComposer = styled.div`
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: ${magma.spaceScale.spacing03};
+  margin: 0 ${magma.spaceScale.spacing05} ${magma.spaceScale.spacing05};
+  padding: ${magma.spaceScale.spacing04};
+  border: 1px solid ${magma.colors.neutral300};
+  border-radius: ${magma.borderRadius};
+  background: ${magma.colors.neutral100};
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+`;
+
+const AssistantComposerLabel = styled.label`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+`;
+
+const AssistantComposerInput = styled.textarea`
+  min-height: ${magma.spaceScale.spacing07};
+  resize: none;
+  border: 0;
+  outline: none;
+  color: ${magma.colors.neutral700};
+  font-family: ${magma.bodyFont};
+  font-size: ${magma.typeScale.size02.fontSize};
+  line-height: ${magma.typeScale.size02.lineHeight};
+
+  &::placeholder {
+    color: ${magma.colors.neutral500};
+    opacity: 1;
+  }
+`;
+
+const AssistantComposerFooter = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ${magma.spaceScale.spacing03};
+`;
+
+const AssistantComposerTools = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: ${magma.spaceScale.spacing02};
+`;
+
+interface AssistantSendButtonProps {
+  $isActive: boolean;
+}
+
+const AssistantSendButton = styled(AssistantIconButton)<AssistantSendButtonProps>`
+  && {
+    background: ${({ $isActive }) =>
+      $isActive ? magma.colors.primary500 : magma.colors.neutral300};
+    color: ${({ $isActive }) =>
+      $isActive ? magma.colors.neutral100 : magma.colors.neutral500};
+    opacity: 1;
+  }
+
+  &&:hover,
+  &&:focus {
+    background: ${({ $isActive }) =>
+      $isActive ? magma.colors.primary600 : magma.colors.neutral300};
+    color: ${({ $isActive }) =>
+      $isActive ? magma.colors.neutral100 : magma.colors.neutral500};
+  }
+`;
+
+const LearningNav = styled.nav`
+  display: flex;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  flex-direction: column;
+  align-items: center;
+  width: ${learningNavigationWidth};
+  min-height: 100%;
+  background: ${magma.colors.primary700};
+  z-index: 2;
+
+  @media (max-width: ${magma.breakpoints.medium}px) {
+    display: none;
+  }
+`;
+
+const LearningNavExpandButton = styled(IconButton)`
+  && {
+    width: 100%;
+    min-width: 100%;
+    height: ${magma.spaceScale.spacing12};
+    min-height: ${magma.spaceScale.spacing12};
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid ${magma.colors.primary400};
+    border-left: 1px solid ${magma.colors.primary400};
+    border-radius: 0;
+    background: ${magma.colors.primary600};
+    box-shadow: none;
+    color: ${magma.colors.tertiary500};
+  }
+
+  &&:hover,
+  &&:focus {
+    background: ${magma.colors.primary600};
+    color: ${magma.colors.tertiary500};
+  }
+
+  span {
+    padding: 0;
+  }
+`;
+
+const LearningNavSection = styled.div`
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: calc(${magma.spaceScale.spacing06} - ${magma.spaceScale.spacing02});
+  border-bottom: 1px solid ${magma.colors.primary400};
+`;
+
+const LearningNavUtilitySection = styled.div`
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  padding-top: calc(${magma.spaceScale.spacing06} - ${magma.spaceScale.spacing02});
+`;
+
+const LearningNavItemButton = styled(IconButton)`
+  && {
+    width: 100%;
+    min-width: 100%;
+    height: calc(${magma.spaceScale.spacing09} + ${magma.spaceScale.spacing05});
+    min-height: calc(${magma.spaceScale.spacing09} + ${magma.spaceScale.spacing05});
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: ${magma.colors.primary700};
+    box-shadow: none;
+    color: ${magma.colors.tertiary500};
+  }
+
+  &&:hover,
+  &&:focus {
+    background: ${magma.colors.primary600};
+    color: ${magma.colors.tertiary500};
+  }
+
+  span {
+    padding: 0;
+  }
+
+  svg {
+    opacity: 0.75;
+  }
+
+  &:hover svg,
+  &:focus svg {
+    opacity: 1;
+  }
+`;
+
+const LearningNavSignOutButton = styled(IconButton)`
+  && {
+    width: ${magma.spaceScale.spacing09};
+    min-width: ${magma.spaceScale.spacing09};
+    height: ${magma.spaceScale.spacing09};
+    min-height: ${magma.spaceScale.spacing09};
+    padding: 0;
+    border: 1px solid ${magma.colors.primary400};
+    border-radius: ${magma.borderRadius};
+    background: ${magma.colors.primary700};
+    box-shadow: none;
+    color: ${magma.colors.tertiary500};
+  }
+
+  &&:hover,
+  &&:focus {
+    background: ${magma.colors.primary600};
+    color: ${magma.colors.tertiary500};
+  }
+
+  span {
+    padding: 0;
+  }
+`;
+
 const MindTapFrame = styled.main`
+  display: grid;
+  position: relative;
   width: 100%;
   min-height: 100vh;
+  grid-template-columns: ${learningNavigationWidth} minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   overflow: hidden;
   border: 1px solid ${magma.colors.border};
   border-radius: 0;
@@ -1297,11 +2462,13 @@ const MindTapFrame = styled.main`
 
   @media (max-width: ${magma.breakpoints.medium}px) {
     min-height: auto;
+    grid-template-columns: minmax(0, 1fr);
   }
 `;
 
 const ProductHeader = styled.header`
   display: flex;
+  grid-column: 2;
   min-height: calc(${magma.spaceScale.spacing09} + ${magma.spaceScale.spacing02});
   align-items: center;
   justify-content: space-between;
@@ -1311,6 +2478,7 @@ const ProductHeader = styled.header`
   background: ${magma.colors.neutral100};
 
   @media (max-width: ${magma.breakpoints.medium}px) {
+    grid-column: 1;
     align-items: flex-start;
     flex-direction: column;
     padding: ${magma.spaceScale.spacing03};
@@ -1355,17 +2523,61 @@ const OverviewProductHeader = styled(ProductHeader)`
 `;
 
 const OverviewTopActions = styled(TopActions)`
-  gap: ${magma.spaceScale.spacing05};
+  align-self: stretch;
+  gap: 0;
+`;
+
+const OverviewSearchCue = styled(SearchCue)`
+  align-self: stretch;
+  padding: 0 ${magma.spaceScale.spacing05};
+  border-right: 1px solid ${magma.colors.border};
+`;
+
+const OverviewHelpButton = styled(IconButton)`
+  && {
+    width: ${magma.spaceScale.spacing10};
+    min-width: ${magma.spaceScale.spacing10};
+    height: 100%;
+    min-height: 100%;
+    padding: 0;
+    border-radius: 0;
+  }
+
+  span {
+    padding: 0;
+  }
+`;
+
+const OverviewUserCue = styled.button`
+  display: inline-flex;
+  height: 100%;
+  align-items: center;
+  gap: ${magma.spaceScale.spacing02};
+  padding: 0 ${magma.spaceScale.spacing04};
+  border: 0;
+  background: transparent;
+  color: ${magma.colors.neutral500};
+  font-family: ${magma.bodyFont};
+  font-size: ${magma.typeScale.size03.fontSize};
+  line-height: ${magma.typeScale.size03.lineHeight};
+  cursor: pointer;
+
+  &:hover,
+  &:focus {
+    color: ${magma.colors.neutral700};
+  }
 `;
 
 const PageColumns = styled.div`
   display: grid;
+  grid-column: 2;
   min-height: calc(
     100vh - (${magma.spaceScale.spacing09} + ${magma.spaceScale.spacing02})
   );
   grid-template-columns: minmax(0, 1fr) 40px;
 
   @media (max-width: ${magma.breakpoints.medium}px) {
+    grid-column: 1;
     min-height: auto;
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1730,15 +2942,82 @@ interface AnswerInputContainerProps {
 }
 
 const AnswerInput = styled.div<AnswerInputContainerProps>`
-  padding-bottom: ${({ $hasBottomPadding }) =>
+  display: inline-flex;
+  width: fit-content;
+  height: fit-content;
+  align-items: center;
+  margin-bottom: ${({ $hasBottomPadding }) =>
     $hasBottomPadding ? magma.spaceScale.spacing03 : 0};
-  padding-left: ${({ $isStacked }) => ($isStacked ? magma.spaceScale.spacing03 : 0)};
+  margin-left: ${({ $isStacked }) => ($isStacked ? magma.spaceScale.spacing03 : 0)};
+`;
+
+interface AnswerInputControlProps {
+  $feedbackState: AnswerFeedback;
+}
+
+function getAnswerFeedbackColor(feedbackState: AnswerFeedback): string {
+  if (feedbackState === 'correct') {
+    return magma.colors.success500;
+  }
+
+  if (feedbackState === 'incorrect') {
+    return magma.colors.danger500;
+  }
+
+  return magma.colors.neutral500;
+}
+
+const AnswerInputControl = styled.div<AnswerInputControlProps>`
+  position: relative;
+  display: inline-flex;
+
+  ${({ $feedbackState }) =>
+    $feedbackState !== 'idle'
+      ? `
+    && [class*='InputWrapper'] {
+      border-color: ${getAnswerFeedbackColor($feedbackState)};
+      box-shadow: none;
+    }
+
+    && [class*='InputWrapper']:focus-within {
+      border-color: ${getAnswerFeedbackColor($feedbackState)};
+      box-shadow: none;
+    }
+  `
+      : ''}
 
   && input {
     height: ${magma.spaceScale.spacing08};
-    padding-right: ${magma.spaceScale.spacing02};
-    padding-left: ${magma.spaceScale.spacing02};
-    text-align: center;
+    padding-right: ${({ $feedbackState }) =>
+      $feedbackState !== 'idle' ? magma.spaceScale.spacing08 : magma.spaceScale.spacing02};
+    padding-left: ${magma.spaceScale.spacing03};
+    border-color: ${({ $feedbackState }) => getAnswerFeedbackColor($feedbackState)};
+    box-shadow: none;
+    text-align: ${({ $feedbackState }) =>
+      $feedbackState !== 'idle' ? 'left' : 'center'};
+  }
+
+  && input:focus {
+    border-color: ${({ $feedbackState }) =>
+      $feedbackState !== 'idle' ? getAnswerFeedbackColor($feedbackState) : magma.colors.focus};
+    box-shadow: none;
+  }
+`;
+
+const AnswerStatusIcon = styled.span`
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: ${magma.spaceScale.spacing03};
+  display: inline-flex;
+  width: ${magma.spaceScale.spacing05};
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  pointer-events: none;
+
+  svg {
+    display: block;
   }
 `;
 
@@ -1919,11 +3198,16 @@ const FeedbackRating = styled.div`
   gap: ${magma.spaceScale.spacing02};
 `;
 
-const FeedbackActions = styled.div`
+interface FeedbackActionsProps {
+  $showResourceActions: boolean;
+}
+
+const FeedbackActions = styled.div<FeedbackActionsProps>`
   display: flex;
   flex: 1 1 auto;
   align-items: center;
-  justify-content: space-between;
+  justify-content: ${({ $showResourceActions }) =>
+    $showResourceActions ? 'space-between' : 'flex-end'};
   gap: ${magma.spaceScale.spacing04};
 
   @media (max-width: ${magma.breakpoints.medium}px) {
@@ -1999,6 +3283,10 @@ const LrnoPageButton = styled(Button)`
   &.is-selected {
     background: ${magma.colors.primary100};
     border-bottom-color: ${magma.colors.primary500};
+  }
+
+  &.is-completed {
+    border-bottom-color: ${magma.colors.neutral600};
   }
 
   &.is-selected::after {
